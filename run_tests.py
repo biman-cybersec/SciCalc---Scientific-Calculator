@@ -20,14 +20,14 @@ import sys
 
 # the load order of the modules (same as scicalc/MODULES.md)
 MODULES = [
-    "errors", "registry", "arithmetic", "display", "parser", "engine", "lib_trig", "lib_powers_rounding",
+    "errors", "registry", "arithmetic", "display", "parser", "engine", "highprec", "lib_trig", "lib_powers_rounding",
     "lib_numtheory_basic", "lib_constants_basic", "lib_geometry_daily", "lib_finance_stats_basic",
     "lib_vectors_solver_basen", "lib_science_basic", "lib_expansion_basic", "lib_special_functions",
     "lib_distributions", "lib_regression", "lib_inference", "lib_numerical", "lib_units",
     "lib_numtheory_sprint3", "lib_algebra", "menu", "cli", "lib_geometry_extras", "lib_calculus", "lib_basen",
     "lib_complex_c", "lib_vectors_matrices", "lib_physics", "lib_finance_calendar", "lib_lists_matrices",
     "lib_chemistry", "lib_complex_type", "lib_equations_tables", "lib_engineering", "lib_electronics", "lib_ml",
-    "lib_health", "lib_astronomy_geodesy", "lib_cooking_home", "lib_type_extensions", "constants_expansion",
+    "lib_health", "lib_astronomy_geodesy", "lib_cooking_home", "lib_type_extensions", "lib_decomp", "lib_precision", "constants_expansion",
     "api", "selftest", "app",
 ]
 
@@ -39,6 +39,7 @@ TOPICS = {
     "display": ["display_sessions", "symbolic_output"],
     "parser": ["input_features"],
     "engine": ["engine_behaviour", "input_features", "display_sessions"],
+    "highprec": ["high_precision"],
     "lib_trig": ["trig"],
     "lib_powers_rounding": ["powers_rounding"],
     "lib_numtheory_basic": ["number_theory"],
@@ -76,6 +77,8 @@ TOPICS = {
     "lib_astronomy_geodesy": ["astronomy_geodesy"],
     "lib_cooking_home": ["cooking_home"],
     "lib_type_extensions": ["type_extensions"],
+    "lib_decomp": ["decomposition"],
+    "lib_precision": ["precision_errors", "high_precision"],
     "constants_expansion": ["constants", "symbolic_output"],
     "selftest": [],
     "app": [],

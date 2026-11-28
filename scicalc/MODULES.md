@@ -1,6 +1,6 @@
 # SCICALC modules
 
-47 modules in `scicalc/`, loaded top to bottom. Every module imports explicitly, by name, what it uses from the module that defines it (so VS Code / Pylance can follow every name). `scicalc/__init__.py` imports the modules in this order, which is also the order functions and constants are registered.
+50 modules in `scicalc/`, loaded top to bottom. Every module imports explicitly, by name, what it uses from the module that defines it (so VS Code / Pylance can follow every name). `scicalc/__init__.py` imports the modules in this order, which is also the order functions and constants are registered.
 
 Run `python run_tests.py <module>` to test one of them, or `python run_tests.py` for this list.
 
@@ -12,47 +12,50 @@ Run `python run_tests.py <module>` to test one of them, or `python run_tests.py`
 | 4 | `display.py` | Display modes: Norm / Fix / Sci / Eng, fractions, symbolic text | 127 |  | display_sessions, symbolic_output |
 | 5 | `parser.py` | Tokenizer and parser | 378 |  | input_features |
 | 6 | `engine.py` | The Calculator class: state, evaluator, sessions | 711 |  | engine_behaviour, input_features, display_sessions |
-| 7 | `lib_trig.py` | Trigonometry, inverse trig, hyperbolic, angle conversions | 283 | 43 | trig |
-| 8 | `lib_powers_rounding.py` | Powers, roots, exp/log, rounding, integers, random | 245 | 28 | powers_rounding |
-| 9 | `lib_numtheory_basic.py` | Factorials, permutations, gcd/lcm, primes, number theory | 199 | 16 | number_theory |
-| 10 | `lib_constants_basic.py` | First batch of named constants | 140 |  | constants |
-| 11 | `lib_geometry_daily.py` | Daily life helpers, 2-D and 3-D geometry | 369 | 46 | geometry, finance_daily |
-| 12 | `lib_finance_stats_basic.py` | First financial helpers and basic statistics | 205 | 24 | finance_daily, statistics |
-| 13 | `lib_vectors_solver_basen.py` | Vectors, equation solver, unit helpers, DMS, base-N | 246 | 28 | vectors_complex_text, basen, calculus |
-| 14 | `lib_science_basic.py` | Physics, complex numbers, matrices (first versions) | 273 | 28 | science_misc |
-| 15 | `lib_expansion_basic.py` | Astronomy, ML, thermodynamics, acoustics, expansions 1-6 | 551 | 58 | science_misc |
-| 16 | `lib_special_functions.py` | Sprint 1A: special functions | 580 | 22 | special_functions |
-| 17 | `lib_distributions.py` | Sprint 1B: probability distributions | 372 | 30 | distributions |
-| 18 | `lib_regression.py` | Sprint 1C: statistics and regression | 430 | 37 | statistics |
-| 19 | `lib_inference.py` | Sprint 1D/1E: inference, hypothesis tests, non-parametric tests | 680 | 49 | inference |
-| 20 | `lib_numerical.py` | Sprint 2A: numerical methods and differential equations | 332 | 13 | calculus |
-| 21 | `lib_units.py` | Unit conversion table and convert() | 175 | 77 | units |
-| 22 | `lib_numtheory_sprint3.py` | Sprint 3A: number theory and combinatorics | 611 | 49 | number_theory |
-| 23 | `lib_algebra.py` | Sprint 3B: algebra, equations and sequences | 370 | 37 | algebra |
-| 24 | `menu.py` | Old numbered menu (menu_main) | 576 |  |  |
-| 25 | `cli.py` | HELP text and the interactive prompt (calc_main) | 527 |  | display_sessions, engine_behaviour |
-| 26 | `lib_geometry_extras.py` | Sprint 4: geometry extras | 501 | 61 | geometry_extras |
-| 27 | `lib_calculus.py` | Sprint 5A: calculus and numerical analysis | 416 | 21 | calculus |
-| 28 | `lib_basen.py` | Sprint 5B: base-N and bit operations | 236 | 24 | basen |
-| 29 | `lib_complex_c.py` | Sprint 5C: c_* complex functions | 172 | 23 | complex_c |
-| 30 | `lib_vectors_matrices.py` | Sprint 5D: vectors and 3x3/4x4 matrices | 328 | 29 | matrices |
-| 31 | `lib_physics.py` | Sprint 6: physics | 604 | 84 | physics |
-| 32 | `lib_finance_calendar.py` | Sprint 7: finance, calendar, navigation | 663 | 63 | finance_calendar |
-| 33 | `lib_lists_matrices.py` | Sprint 8: list and matrix types | 414 | 43 | lists_matrices |
-| 34 | `lib_chemistry.py` | Phase 3: chemistry | 509 | 46 | chemistry |
-| 35 | `lib_complex_type.py` | Complex numbers as a value type | 73 | 5 | complex_type |
-| 36 | `lib_equations_tables.py` | Equation and table modes | 363 | 7 | equations_tables |
-| 37 | `lib_engineering.py` | Phase 3: engineering and materials | 347 | 44 | engineering |
-| 38 | `lib_electronics.py` | Phase 3: electronics and signals | 273 | 36 | electronics |
-| 39 | `lib_ml.py` | Phase 3: machine learning and data science | 405 | 44 | machine_learning |
-| 40 | `lib_health.py` | Phase 3: health and fitness | 267 | 28 | health |
-| 41 | `lib_astronomy_geodesy.py` | Phase 3: astronomy and geodesy | 279 | 26 | astronomy_geodesy |
-| 42 | `lib_cooking_home.py` | Phase 3: cooking and home | 166 | 16 | cooking_home |
-| 43 | `lib_type_extensions.py` | List/matrix statistics and solve_all | 331 | 17 | type_extensions |
-| 44 | `constants_expansion.py` | Constants expansion (266 total) and sym_form | 268 | 1 | constants, symbolic_output |
-| 45 | `api.py` | Plain-data API for apps (web, desktop, phone) | 223 |  | api |
-| 46 | `selftest.py` | selftest() runner | 111 |  |  |
-| 47 | `app.py` | print_docs() and main() | 68 |  |  |
+| 7 | `highprec.py` | Arbitrary-precision evaluator (Decimal, up to 1000 digits) behind the Precision setting | 516 |  | high_precision |
+| 8 | `lib_trig.py` | Trigonometry, inverse trig, hyperbolic, angle conversions | 283 | 43 | trig |
+| 9 | `lib_powers_rounding.py` | Powers, roots, exp/log, rounding, integers, random | 245 | 28 | powers_rounding |
+| 10 | `lib_numtheory_basic.py` | Factorials, permutations, gcd/lcm, primes, number theory | 199 | 16 | number_theory |
+| 11 | `lib_constants_basic.py` | First batch of named constants | 140 |  | constants |
+| 12 | `lib_geometry_daily.py` | Daily life helpers, 2-D and 3-D geometry | 369 | 46 | geometry, finance_daily |
+| 13 | `lib_finance_stats_basic.py` | First financial helpers and basic statistics | 205 | 24 | finance_daily, statistics |
+| 14 | `lib_vectors_solver_basen.py` | Vectors, equation solver, unit helpers, DMS, base-N | 246 | 28 | vectors_complex_text, basen, calculus |
+| 15 | `lib_science_basic.py` | Physics, complex numbers, matrices (first versions) | 273 | 28 | science_misc |
+| 16 | `lib_expansion_basic.py` | Astronomy, ML, thermodynamics, acoustics, expansions 1-6 | 551 | 58 | science_misc |
+| 17 | `lib_special_functions.py` | Sprint 1A: special functions | 580 | 22 | special_functions |
+| 18 | `lib_distributions.py` | Sprint 1B: probability distributions | 372 | 30 | distributions |
+| 19 | `lib_regression.py` | Sprint 1C: statistics and regression | 430 | 37 | statistics |
+| 20 | `lib_inference.py` | Sprint 1D/1E: inference, hypothesis tests, non-parametric tests | 680 | 49 | inference |
+| 21 | `lib_numerical.py` | Sprint 2A: numerical methods and differential equations | 332 | 13 | calculus |
+| 22 | `lib_units.py` | Unit conversion table and convert() | 175 | 77 | units |
+| 23 | `lib_numtheory_sprint3.py` | Sprint 3A: number theory and combinatorics | 611 | 49 | number_theory |
+| 24 | `lib_algebra.py` | Sprint 3B: algebra, equations and sequences | 370 | 37 | algebra |
+| 25 | `menu.py` | Old numbered menu (menu_main) | 576 |  |  |
+| 26 | `cli.py` | HELP text and the interactive prompt (calc_main) | 527 |  | display_sessions, engine_behaviour |
+| 27 | `lib_geometry_extras.py` | Sprint 4: geometry extras | 501 | 61 | geometry_extras |
+| 28 | `lib_calculus.py` | Sprint 5A: calculus and numerical analysis | 416 | 21 | calculus |
+| 29 | `lib_basen.py` | Sprint 5B: base-N and bit operations | 236 | 24 | basen |
+| 30 | `lib_complex_c.py` | Sprint 5C: c_* complex functions | 172 | 23 | complex_c |
+| 31 | `lib_vectors_matrices.py` | Sprint 5D: vectors and 3x3/4x4 matrices | 328 | 29 | matrices |
+| 32 | `lib_physics.py` | Sprint 6: physics | 604 | 84 | physics |
+| 33 | `lib_finance_calendar.py` | Sprint 7: finance, calendar, navigation | 663 | 63 | finance_calendar |
+| 34 | `lib_lists_matrices.py` | Sprint 8: list and matrix types | 414 | 43 | lists_matrices |
+| 35 | `lib_chemistry.py` | Phase 3: chemistry | 509 | 46 | chemistry |
+| 36 | `lib_complex_type.py` | Complex numbers as a value type | 73 | 5 | complex_type |
+| 37 | `lib_equations_tables.py` | Equation and table modes | 363 | 7 | equations_tables |
+| 38 | `lib_engineering.py` | Phase 3: engineering and materials | 347 | 44 | engineering |
+| 39 | `lib_electronics.py` | Phase 3: electronics and signals | 273 | 36 | electronics |
+| 40 | `lib_ml.py` | Phase 3: machine learning and data science | 405 | 44 | machine_learning |
+| 41 | `lib_health.py` | Phase 3: health and fitness | 267 | 28 | health |
+| 42 | `lib_astronomy_geodesy.py` | Phase 3: astronomy and geodesy | 279 | 26 | astronomy_geodesy |
+| 43 | `lib_cooking_home.py` | Phase 3: cooking and home | 166 | 16 | cooking_home |
+| 44 | `lib_type_extensions.py` | List/matrix statistics and solve_all | 331 | 17 | type_extensions |
+| 45 | `lib_decomp.py` | Matrix decompositions: LU, QR, Cholesky, eigenvalues, SVD, condition number | 352 | 10 | decomposition |
+| 46 | `lib_precision.py` | Precision and error analysis: hp(), error measures, error propagation | 198 | 12 | precision_errors, high_precision |
+| 47 | `constants_expansion.py` | Constants expansion (266 total) and sym_form | 268 | 1 | constants, symbolic_output |
+| 48 | `api.py` | Plain-data API for apps (web, desktop, phone) | 223 |  | api |
+| 49 | `selftest.py` | selftest() runner | 111 |  |  |
+| 50 | `app.py` | print_docs() and main() | 68 |  |  |
 
 ## Other files
 

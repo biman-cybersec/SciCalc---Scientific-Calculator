@@ -65,7 +65,7 @@ def checks_api_42(check):
     # settings
     s = e.settings()
     check("api default settings", s, {"angle": "deg", "display": "norm", "digits": 2, "fraction": "off", "sym": False,
-                                      "base": "off", "dms": False, "complex": False, "polar": False})
+                                      "base": "off", "dms": False, "complex": False, "polar": False, "precision": 0})
     r = e.configure({"angle": "rad", "sym": True})
     check("api configure ok", (r["ok"], r["settings"]["angle"], r["settings"]["sym"]), (True, "rad", True))
     check("api angle applies", e.evaluate("asin(0.5)")["text"], "π/6")

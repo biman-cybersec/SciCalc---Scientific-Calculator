@@ -88,6 +88,7 @@
     res.textContent = r.error || "Error";
     $("decimal").textContent = "";
     $("detail").textContent = r.detail || "";
+    $("detail").classList.remove("info");
     if (typeof r.pos === "number" && r.pos >= 0 && r.pos <= expr.value.length) {
       expr.focus({ preventScroll: true });
       expr.setSelectionRange(r.pos, Math.min(r.pos + 1, expr.value.length));
@@ -96,10 +97,12 @@
   }
   function showResult(r) {
     const res = $("result");
-    res.className = "result fresh" + (r.kind === "list" || r.kind === "matrix" || (r.text && r.text.length > 18) ? " small" : "");
+    const len = r.text ? r.text.length : 0;
+    res.className = "result fresh" + (r.kind === "list" || r.kind === "matrix" || len > 18 ? " small" : "") + (len > 60 ? " long" : "");
     res.textContent = r.text;
     $("decimal").textContent = r.decimal != null && r.decimal !== "" ? "≈ " + r.decimal : "";
-    $("detail").textContent = "";
+    $("detail").textContent = r.note || (r.digits ? r.digits + " digits" : "");
+    $("detail").classList.add("info");
     $("prev").textContent = r.expr + " =";
   }
   function evaluate() {
@@ -167,7 +170,7 @@
     bar.appendChild(angle);
     const disp = settings.display + " " + settings.digits;
     bar.appendChild(el("button", { type: "button", text: disp, onclick: function () { openTab("settings"); } }));
-    [["fraction", settings.fraction !== "off", "frac"], ["sym", settings.sym, "exact"], ["complex", settings.complex, "complex"],
+    [["precision", settings.precision > 0, settings.precision + " digits"], ["fraction", settings.fraction !== "off", "frac"], ["sym", settings.sym, "exact"], ["complex", settings.complex, "complex"],
      ["polar", settings.polar, "polar"], ["dms", settings.dms, "dms"], ["base", settings.base !== "off", settings.base]].forEach(function (m) {
       if (m[1]) bar.appendChild(el("button", { type: "button", text: m[2], onclick: function () { openTab("settings"); } }));
     });
@@ -326,6 +329,9 @@
       dispFs.appendChild(el("div", { class: "row", style: "margin-top:8px" }, [el("span", { text: settings.display === "fix" ? "Decimal places" : "Significant digits" }), num]));
     }
     box.appendChild(dispFs);
+    const precFs = seg("Precision", [["0", "Normal"], ["30", "30"], ["50", "50"], ["100", "100"], ["300", "300"], ["1000", "1000"]], String(settings.precision || 0), function (v) { configure({ precision: parseInt(v, 10) }); });
+    precFs.appendChild(el("p", { class: "hint", text: settings.precision ? "Answers use " + settings.precision + " digits. Functions that are not available in high precision fall back to normal precision and say so." : "Choose a number of digits for arbitrary-precision answers, such as sqrt(2) or pi with 100 digits." }));
+    box.appendChild(precFs);
     box.appendChild(seg("Fractions", [["off", "Off"], ["improper", "7/2"], ["mixed", "3 1/2"]], settings.fraction, function (v) { configure({ fraction: v }); }));
     box.appendChild(seg("Whole numbers in another base", [["off", "Off"], ["hex", "Hex"], ["bin", "Bin"], ["oct", "Oct"]], settings.base, function (v) { configure({ base: v }); }));
     box.appendChild(toggle("Exact forms", "show results like 2√3, π/6, √3/2", settings.sym, function (v) { configure({ sym: v }); }));

@@ -106,11 +106,14 @@ header h1 { margin: 0; font-size: 1.25rem; font-weight: 650; letter-spacing: .01
   background: linear-gradient(currentColor, currentColor) left / 1px 100% no-repeat, linear-gradient(currentColor, currentColor) right / 1px 100% no-repeat; }
 .result { text-align: right; font: 600 2.3rem/1.25 var(--mono); min-height: 1.3em; word-break: break-all; color: var(--signal); cursor: copy; letter-spacing: -.01em; }
 .result.small { font-size: 1.35rem; }
+.result.long { font-size: .95rem; line-height: 1.35; font-weight: 500; overflow-wrap: anywhere; max-height: 11em; overflow-y: auto; }
 .result.error { color: var(--error); font-size: 1.5rem; font-weight: 600; }
 .result.fresh { animation: ink .28s ease-out; }
 @keyframes ink { from { clip-path: inset(0 0 0 100%); opacity: .4; } to { clip-path: inset(0 0 0 0); opacity: 1; } }
 .decimal { text-align: right; color: var(--muted); font: .92rem/1.4 var(--mono); min-height: 1.3em; word-break: break-all; }
 .detail { text-align: right; color: var(--error); font-size: .85rem; min-height: 1.1em; }
+.detail.info { color: var(--muted, #7d8aa0); }
+fieldset .hint { margin: 8px 0 0; font-size: .8rem; color: var(--muted, #7d8aa0); }
 
 /* ---- keys: numbers are solid tiles, functions are line-work, operators are filled ---- */
 .keypad { display: grid; gap: 14px; margin-top: 16px; }

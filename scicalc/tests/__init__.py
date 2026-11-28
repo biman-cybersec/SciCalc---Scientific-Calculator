@@ -52,6 +52,9 @@ SECTIONS = [
     (40, 'symbolic-looking output', 'symbolic_output', 'checks_symbolic_output_40', ('check', 'run', 'text', '_json', 'cli', 'rg8')),
     (41, 'engine behaviour', 'engine_behaviour', 'checks_engine_behaviour_41', ('covered', 'ex')),
     (42, 'application programming interface', 'api', 'checks_api_42', ('check',)),
+    (43, 'high-precision arithmetic', 'high_precision', 'checks_high_precision_43', ('check', 'run', 'text', 'ex')),
+    (44, 'matrix decompositions', 'decomposition', 'checks_decomposition_44', ('check', 'run', 'ex')),
+    (45, 'precision and error analysis', 'precision_errors', 'checks_precision_errors_45', ('check', 'run', 'ex', 'near')),
 ]
 
 

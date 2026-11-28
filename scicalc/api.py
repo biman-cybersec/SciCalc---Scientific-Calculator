@@ -1,6 +1,6 @@
 """Plain-data API for apps (web, desktop, phone)
 
-Module 45 of 47.  An app should talk to the calculator ONLY through this module: every answer is plain data
+Module 48 of 50.  An app should talk to the calculator ONLY through this module: every answer is plain data
 (dict / list / str / number / bool / None) that can be turned into JSON, and no Python exception ever escapes.
 
     eng = Engine()
@@ -33,8 +33,9 @@ from fractions import Fraction
 
 from .errors import CalcError, CalcSyntaxError
 from .registry import REGISTRY
-from .arithmetic import Lst, Mat
-from .engine import ANGLE_MODES, Calculator
+from .arithmetic import Lst, Mat, ar_normalize
+from .engine import ANGLE_MODES, Calculator, Result
+from .highprec import MAX_DIGITS, MIN_DIGITS, Unsupported, evaluate as hp_evaluate, format_hp
 
 def _kind(value):
     """A short word for the screen: number, text, list, matrix, complex or bool."""
@@ -153,6 +154,17 @@ class Engine:
 
     # ---------------- calculating ----------------
     def evaluate(self, expr):
+        note = None
+        if self.calc.precision:
+            done, note = self._evaluate_precise(str(expr))
+            if done is not None:
+                return done
+        out = self._evaluate_normal(expr)
+        if note and out.get("ok"):
+            out["note"] = "Calculated with normal precision: " + note
+        return out
+
+    def _evaluate_normal(self, expr):
         try:
             r = self.calc.evaluate(str(expr))
         except CalcError as err:
@@ -161,6 +173,23 @@ class Engine:
             return {"ok": False, "error": "Math ERROR", "detail": f"{type(err).__name__}", "pos": None}
         decimal = None if r.decimal is None or str(r.decimal) == r.text else str(r.decimal)   # Decimal -> text for JSON
         return {"ok": True, "expr": r.expr, "text": r.text, "decimal": decimal, "kind": _kind(r.value)}
+
+    def _evaluate_precise(self, expr):
+        """(answer, None) when done in high precision, (None, reason) to use the normal engine instead."""
+        c = self.calc
+        try:
+            d = hp_evaluate(expr, c, c.precision)
+            text = format_hp(d, c.precision)
+            value = ar_normalize(float(d))
+        except Unsupported as err:
+            return None, err.reason
+        except CalcError as err:
+            return {"ok": False, "error": err.message, "detail": err.detail, "pos": err.pos}, None
+        except Exception:                              # anything unexpected: let the normal engine decide
+            return None, "this expression"
+        c.preans, c.ans, c.ans_hp = c.ans, value, d
+        c.history.append(Result(expr.strip(), value, text, None))
+        return {"ok": True, "expr": expr.strip(), "text": text, "decimal": None, "kind": "number", "digits": c.precision}, None
 
     def history(self, limit=200):
         return [{"expr": r.expr, "text": r.text} for r in self.calc.history[-int(limit):]]
@@ -196,7 +225,7 @@ class Engine:
         return {"angle": c.angle, "display": c.display[0], "digits": c.display[1],
                 "fraction": c.frac_display or "off", "sym": bool(c.sym_display),
                 "base": c.base_display or "off", "dms": bool(c.dms_display),
-                "complex": bool(c.complex_mode), "polar": bool(c.complex_polar)}
+                "complex": bool(c.complex_mode), "polar": bool(c.complex_polar), "precision": c.precision}
 
     def configure(self, changes):
         """Apply settings given as {"angle": "rad", "display": "fix", "digits": 3, "fraction": "mixed", "sym": True, ...}.
@@ -218,6 +247,9 @@ class Engine:
                 raise ValueError("fraction must be off, improper or mixed")
             if want["base"] not in ("off", "hex", "bin", "oct"):
                 raise ValueError("base must be off, hex, bin or oct")
+            precision = want["precision"]
+            if isinstance(precision, bool) or not isinstance(precision, int) or not (precision == 0 or MIN_DIGITS <= precision <= MAX_DIGITS):
+                raise ValueError(f"precision must be 0 (normal) or {MIN_DIGITS} to {MAX_DIGITS} digits")
             probe = Calculator(c.registry)
             probe.set_display(want["display"], digits)                 # checks the digit range
         except (ValueError, KeyError, TypeError) as err:
@@ -230,6 +262,7 @@ class Engine:
         c.dms_display = bool(want["dms"])
         c.complex_mode = bool(want["complex"])
         c.complex_polar = bool(want["polar"])
+        c.precision = precision
         return {"ok": True, "settings": self.settings()}
 
     # ---------------- graphing ----------------

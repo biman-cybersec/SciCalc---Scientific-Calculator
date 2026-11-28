@@ -12,6 +12,7 @@ from . import (  # noqa: F401  (loaded for their side effect: registering functi
     display,
     parser,
     engine,
+    highprec,
     lib_trig,
     lib_powers_rounding,
     lib_numtheory_basic,
@@ -49,6 +50,8 @@ from . import (  # noqa: F401  (loaded for their side effect: registering functi
     lib_astronomy_geodesy,
     lib_cooking_home,
     lib_type_extensions,
+    lib_decomp,
+    lib_precision,
     constants_expansion,
     api,
 )

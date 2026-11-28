@@ -1,6 +1,6 @@
 """The Calculator class: state, evaluator, sessions
 
-Module 6 of 47.  Taken from lines 992-1681 of the original single-file calculator.py.
+Module 6 of 50.  Taken from lines 992-1681 of the original single-file calculator.py.
 Every name used here is imported explicitly from the module that defines it.
 """
 
@@ -318,6 +318,8 @@ class Calculator:
         self.dms_display = False        # show real results as degrees-minutes-seconds
         self.frac_display: str | None = None        # None, "improper" (7/2) or "mixed" (3 1/2): show exact fractions as fractions
         self.sym_display = False        # recognise results such as 2√3, π/6, √3/2 and show them exactly
+        self.precision = 0              # 0 = normal (float) precision; 16 to 1000 = that many significant digits (see highprec.py)
+        self.ans_hp: Any = None         # the last high-precision answer (a Decimal), so Ans keeps all its digits
         self.user_functions = {}        # f(x)=x^2+1  ->  {"f": (["X"], "x^2+1", tree)}
         self._depth = 0                 # nesting of user-function calls
         self._budget: list[int] = [0]              # calls left for this evaluation (shared with child calculators)
@@ -424,7 +426,7 @@ class Calculator:
             "angle": self.angle, "display": list(self.display),
             "complex_mode": self.complex_mode, "complex_polar": self.complex_polar,
             "base_display": self.base_display, "dms_display": self.dms_display, "frac_display": self.frac_display,
-            "sym_display": self.sym_display,
+            "sym_display": self.sym_display, "precision": self.precision,
             "variables": {k: _enc_value(v) for k, v in self.variables.items()},
             "ans": _enc_value(self.ans), "preans": _enc_value(self.preans),
             "functions": {n: [list(params), body] for n, (params, body, _t) in self.user_functions.items()},
@@ -449,6 +451,10 @@ class Calculator:
             new.base_display, new.frac_display = base, frac
             new.dms_display = bool(d.get("dms_display", False))
             new.sym_display = bool(d.get("sym_display", False))
+            prec = d.get("precision", 0)
+            if isinstance(prec, bool) or not isinstance(prec, int) or not (prec == 0 or 16 <= prec <= 1000):
+                raise ValueError("bad precision")
+            new.precision = prec
             saved_vars = d.get("variables", {})
             if not isinstance(saved_vars, dict) or any(k not in VARIABLES for k in saved_vars):
                 raise ValueError("bad variable name")
@@ -475,7 +481,7 @@ class Calculator:
         except (ValueError, TypeError, KeyError, AttributeError, OverflowError, ZeroDivisionError, IndexError, RecursionError) as err:
             raise ArgumentError(f"the session file is damaged ({err})")
         for attr in ("angle", "display", "complex_mode", "complex_polar", "base_display", "dms_display", "frac_display",
-                     "sym_display", "variables", "ans", "preans", "user_functions", "history"):
+                     "sym_display", "precision", "variables", "ans", "preans", "user_functions", "history"):
             setattr(self, attr, getattr(new, attr))
 
     def _sym_format(self, value):

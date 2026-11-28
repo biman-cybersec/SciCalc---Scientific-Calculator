@@ -38,7 +38,7 @@
 
 ## What is SciCalc?
 
-SciCalc is a Casio-style scientific calculator with a much larger function library than a handheld one: **1,203 functions in 50 categories and 266 constants**, from trigonometry and matrices to chemistry, finance and unit conversion.
+SciCalc is a Casio-style scientific calculator with a much larger function library than a handheld one: **1,225 functions in 52 categories and 266 constants**, from trigonometry and matrices to chemistry, finance and unit conversion.
 
 You type an expression such as `sqrt(12)+sin(30)*pi` and get the answer, with the display modes you would expect from a scientific calculator (Norm, Fix, Sci, Eng, fractions, degrees/radians/grads, hex/bin/oct, DMS).
 
@@ -75,21 +75,23 @@ The first start takes a few seconds while the Python engine loads (about 14 MB i
 - **Complex numbers**, lists and matrices as first-class values.
 - Your own **user-defined functions**, and error messages that say what went wrong and where (`Syntax ERROR`, `Math ERROR`, `Argument ERROR`).
 - Tables of values for any function with `table1` and `table2`.
+- **Arbitrary precision:** set Precision to 30, 50, 100, 300 or 1000 digits and every answer is computed with that many digits (`sqrt(2)`, `pi`, `e^(1/3)`, `30!`), or call `hp('sqrt(2)', 50)` for one answer.
 - **Graphing:** plot up to 6 equations on one graph, zoom and pan with mouse, touch or keyboard, trace values, and find intersections and x-axis crossings.
 
-**Library, 1,203 functions in 50 categories, for example:**
+**Library, 1,225 functions in 52 categories, for example:**
 
 | Area | Includes |
 |---|---|
 | Mathematics | Trigonometry, hyperbolic, exponentials and logs, powers and roots, calculus, algebra and sequences, special functions |
+| Numerical accuracy | High-precision values, absolute/relative/percent error, significant digits, error propagation, `correct_digits` |
 | Number theory and discrete | Combinatorics, primes, gcd/lcm, base-N and logic |
-| Linear algebra | Matrices, vectors, advanced linear algebra, 3D geometry |
+| Linear algebra | Matrices, vectors, advanced linear algebra, 3D geometry, **decompositions** (LU, QR, Cholesky, eigenvalues and eigenvectors, SVD, condition number) |
 | Statistics and data | Descriptive statistics, regression, probability distributions, inference tests, non-parametric tests and ANOVA, machine-learning helpers |
 | Science and engineering | Physics, chemistry, electronics and signals, thermodynamics and fluids, engineering and materials, astronomy and orbital mechanics, acoustics and optics |
 | Everyday | Finance, unit conversions (83 functions), health and fitness, cooking and home, calendar and dates |
 
 **The app**
-- **Searchable Functions and Constants browser**: find any of the 1,203 functions by name or category, read what it does, and run its built-in example with one tap.
+- **Searchable Functions and Constants browser**: find any of the 1,225 functions by name or category, read what it does, and run its built-in example with one tap.
 - **History** (tap an entry to reuse it), **Memory** and **Settings** tabs.
 - Tap the result to copy it.
 - Blueprint-style interface with automatic **dark and light themes**, press animations on every control, and a responsive layout that adapts from phone to desktop.
@@ -110,6 +112,9 @@ Type these into the calculator:
 | `gcd(48,18)` | `6` |
 | `7*list_seq(5)` | `{7, 14, 21, 28, 35}` |
 | `table1('x^2+1', 0, 3, 1)` | `{{0, 1}, {1, 2}, {2, 5}, {3, 10}}` |
+| `hp('sqrt(2)', 40)` | `1.41421356237309504880168872420969807857` |
+| `eigvals({{2,1},{1,2}})` | `{1, 3}` |
+| `err_prop1('x^3', 2, 0.01)` | `{8, 0.12}` |
 
 > **Making a multiplication table:** `7*list_seq(10)` gives the first ten multiples of 7. Replace `7` with any number.
 
@@ -146,7 +151,7 @@ flowchart LR
     WK --> PY["Pyodide<br/>Python in WebAssembly"]
     PY --> API["scicalc/api.py<br/>Engine and dispatch"]
     API --> CORE["Parser, evaluator,<br/>display formatting"]
-    CORE --> LIB["50 function libraries<br/>1,203 functions, 266 constants"]
+    CORE --> LIB["52 function libraries<br/>1,225 functions, 266 constants"]
     SW["Service worker<br/>sw.js"] -. "caches every file for offline use" .-> UI
 ```
 
@@ -162,8 +167,8 @@ flowchart LR
 You only need **Python 3** installed.
 
 ```bash
-git clone https://github.com/username/repository.git
-cd repository
+git clone https://github.com/biman-cybersec/SciCalc---Scientific-Calculator.git
+cd SciCalc---Scientific-Calculator
 ```
 
 **Web app on your computer**
@@ -207,14 +212,14 @@ This regenerates `webapp/scicalc.zip` and `webapp/assets.js` (the file list and 
 ## Testing
 
 ```bash
-python calculator.py --selftest     # all 25,754 checks
+python calculator.py --selftest     # all 26,112 checks
 python run_tests.py --all           # every module, one section each
 python run_tests.py lib_trig        # just one module
 python run_tests.py --topics        # list the test topics
 python scicalc/lib_trig.py          # running a module file directly tests that module
 ```
 
-The suite has **25,754 checks** with **0 problems**, covering every function, the parser's error handling, display modes, saving and loading sessions, and the app API. The code is also clean under Pyright (Python 3.12, basic mode), configured in `pyrightconfig.json`.
+The suite has **26,112 checks** with **0 problems**, covering every function, the parser's error handling, display modes, saving and loading sessions, and the app API. The code is also clean under Pyright (Python 3.12, basic mode), configured in `pyrightconfig.json`.
 
 ## Project structure
 
@@ -226,13 +231,13 @@ The suite has **25,754 checks** with **0 problems**, covering every function, th
 ├── serve.py               tiny local web server
 ├── get_pyodide.py         downloads Pyodide into webapp/pyodide
 ├── netlify.toml           Netlify settings
-├── scicalc/               the calculator engine (47 modules)
+├── scicalc/               the calculator engine (50 modules)
 │   ├── errors.py, registry.py, arithmetic.py, display.py
 │   ├── parser.py, engine.py
 │   ├── lib_*.py           function libraries (trig, physics, finance, ...)
 │   ├── constants_expansion.py
 │   ├── api.py             the plain-data interface used by apps
-│   └── tests/             36 test files
+│   └── tests/             41 test files
 ├── webapp/                the offline web app (PWA)
 │   ├── index.html, style.css, app.js
 │   ├── engine.js, py-worker.js, sw.js
@@ -246,7 +251,7 @@ Each module can be tested on its own, and `scicalc/MODULES.md` describes what ev
 
 ## Roadmap
 
-- Higher-precision mode (`Decimal`-based arithmetic)
+- ~~Higher-precision mode~~ (done), ~~matrix decompositions and error analysis~~ (done)
 - Edit and recall entries in the history
 - 3D graphs, and graphs of parametric and polar curves
 - Symbolic maths (derivatives, integrals, simplification, equation solving with steps)
