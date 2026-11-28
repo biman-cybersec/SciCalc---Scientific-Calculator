@@ -184,7 +184,10 @@
 
   /* ------------------------------------------------------------------ tabs */
   function openTab(name) {
-    document.querySelectorAll("#tabs button").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.tab === name ? "true" : "false"); });
+    document.querySelectorAll("#tabs button").forEach(function (b) {
+      b.setAttribute("aria-selected", b.dataset.tab === name ? "true" : "false");
+      if (b.dataset.tab === name && b.scrollIntoView) b.scrollIntoView({ block: "nearest", inline: "nearest" });
+    });
     ["history", "graph", "functions", "constants", "memory", "settings"].forEach(function (t) { $("tab-" + t).hidden = t !== name; });
     if (name === "memory") renderMemory();
     if (name === "history") renderHistory();
