@@ -188,10 +188,11 @@
       b.setAttribute("aria-selected", b.dataset.tab === name ? "true" : "false");
       if (b.dataset.tab === name && b.scrollIntoView) b.scrollIntoView({ block: "nearest", inline: "nearest" });
     });
-    ["history", "graph", "learn", "functions", "constants", "memory", "settings"].forEach(function (t) { $("tab-" + t).hidden = t !== name; });
+    ["history", "graph", "graph3d", "learn", "functions", "constants", "memory", "settings"].forEach(function (t) { $("tab-" + t).hidden = t !== name; });
     if (name === "memory") renderMemory();
     if (name === "history") renderHistory();
     if (name === "graph" && window.SciGraph) window.SciGraph.show();
+    if (name === "graph3d" && window.SciGraph3D) window.SciGraph3D.show();
     if (name === "learn" && window.SciLearn) window.SciLearn.show();
   }
 
@@ -511,6 +512,7 @@
       fillCategorySelect($("fnCat"), fnRows, "All categories");
       fillCategorySelect($("coCat"), coRows, "All categories");
       renderFunctions(); renderConstants(); renderModes(); renderSettings(); renderHistory();
+      if (window.SciGraph3D) window.SciGraph3D.init({ engine: engine, el: el, store: store });
       if (window.SciLearn) window.SciLearn.init({ engine: engine, el: el, store: store });
       if (window.SciGraph) window.SciGraph.init({ engine: engine, el: el, store: store, toast: toast, getLine: function () { return expr.value; } });
       $("loading").hidden = true;

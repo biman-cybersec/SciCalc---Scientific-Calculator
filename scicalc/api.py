@@ -35,6 +35,7 @@ from .errors import CalcError, CalcSyntaxError
 from .registry import REGISTRY
 from .arithmetic import Lst, Mat, ar_normalize
 from .engine import ANGLE_MODES, Calculator, Result
+from .symbolic import ev as sym_ev, free as sym_free, parse as sym_parse
 from .lib_education import EXPLAIN_TOPICS, PRACTICE_TOPICS, check_answer, explain_text, make_problem
 from .highprec import MAX_DIGITS, MIN_DIGITS, Unsupported, evaluate as hp_evaluate, format_hp
 
@@ -120,6 +121,85 @@ class _Curve:
         except Exception:
             return None
         return y if math.isfinite(y) else None
+
+
+_Z_EQUALS = re.compile(r"^\s*(?:z|f\s*\(\s*x\s*,\s*y\s*\))\s*=(?!=)\s*(.+)$", re.IGNORECASE)
+_MAX_GRID = 81
+
+
+class _Surface:
+    """One 3D surface z = f(x, y).  Radians use the fast symbolic evaluator (parsed once); degrees, or any function it
+    does not know, use the full calculator.  A bad point is None, never an exception."""
+
+    def __init__(self, base, text, angle):
+        m = _Z_EQUALS.match(str(text))
+        self.text = (m.group(1) if m else str(text)).strip()
+        self.error = None
+        self.fatal = not self.text
+        self.tree = None
+        self.env: dict = {}
+        self.calc = None
+        self.count = 0
+        if self.fatal:
+            self.error = "Type an expression such as sin(x)*cos(y)"
+            return
+        if angle == "rad":
+            known: dict = {}
+            for k, v in base.variables.items():
+                try:
+                    known[k] = float(v)
+                except (TypeError, ValueError):
+                    pass
+            try:
+                tree = sym_parse(self.text)
+                if sym_free(tree) <= ({"x", "y", "X", "Y"} | set(known)):
+                    self.tree, self.env = tree, known
+            except CalcError:
+                pass                                   # maybe calculator-only syntax: try the calculator below
+        if self.tree is None:
+            self.calc: Any = Calculator(base.registry)
+            self.calc.angle = angle
+            self.calc.variables.update(base.variables)
+            self.calc.user_functions = base.user_functions
+            for probe in ((1.0, 0.5), (0.5, 2.0)):
+                try:
+                    self.calc.variables["X"], self.calc.variables["Y"] = probe
+                    self.calc.evaluate(self.text)
+                    break
+                except CalcSyntaxError as err:
+                    self.fatal = True
+                    self.error = f"{err.message}: {err.detail}" if err.detail else err.message
+                    return
+                except CalcError:
+                    continue
+                except Exception:
+                    continue
+
+    def at(self, x, y):
+        if self.fatal:
+            return None
+        try:
+            if self.tree is not None:
+                self.env.update({"x": x, "y": y, "X": x, "Y": y})
+                v = sym_ev(self.tree, self.env)
+            else:
+                self.count += 1
+                if self.count % 200 == 0:
+                    self.calc.history.clear()
+                self.calc.variables["X"], self.calc.variables["Y"] = x, y
+                v = self.calc.evaluate(self.text).value
+            if isinstance(v, complex):
+                if abs(v.imag) > 1e-9 * max(1.0, abs(v.real)):
+                    return None
+                v = v.real
+            z = float(v)
+        except CalcError as err:
+            if self.error is None:
+                self.error = f"{err.message}: {err.detail}" if err.detail else err.message
+            return None
+        except Exception:
+            return None
+        return z if math.isfinite(z) else None
 
 
 def _angle_ok(angle):
@@ -299,6 +379,29 @@ class Engine:
             out.append({"ys": ys, "error": error})
         return {"ok": True, "curves": out}
 
+    def sample3d(self, expr, xmin, xmax, ymin, ymax, n=41, angle="rad"):
+        """z values of z = f(x, y) on an n by n grid: {"ok": True, "n", "zs": [n*n floats or None], "zmin", "zmax", "error"}.
+
+        zs is row by row: zs[j*n + i] is z at x = xmin + i*(xmax-xmin)/(n-1), y = ymin + j*(ymax-ymin)/(n-1).
+        """
+        try:
+            xmin, xmax, ymin, ymax, n = float(xmin), float(xmax), float(ymin), float(ymax), int(n)
+            if not all(math.isfinite(v) for v in (xmin, xmax, ymin, ymax)) or xmin >= xmax or ymin >= ymax:
+                raise ValueError("the x and y ranges are not valid")
+            if not 5 <= n <= _MAX_GRID:
+                raise ValueError(f"the grid size must be 5 to {_MAX_GRID}")
+            if not isinstance(expr, str):
+                raise ValueError("give the expression as text")
+        except (ValueError, TypeError) as err:
+            return {"ok": False, "error": str(err)}
+        surf = _Surface(self.calc, expr, _angle_ok(angle))
+        dx, dy = (xmax - xmin) / (n - 1), (ymax - ymin) / (n - 1)
+        zs = [None] * (n * n) if surf.fatal else [surf.at(xmin + i * dx, ymin + j * dy) for j in range(n) for i in range(n)]
+        good = [z for z in zs if z is not None]
+        if not good:
+            return {"ok": True, "n": n, "zs": zs, "zmin": None, "zmax": None, "error": surf.error or "nothing to draw in this range"}
+        return {"ok": True, "n": n, "zs": zs, "zmin": min(good), "zmax": max(good), "error": None}
+
     def analyze(self, exprs, xmin, xmax, angle="rad"):
         """Where each curve crosses the x axis and where curves cross each other, inside [xmin, xmax].
 
@@ -452,7 +555,7 @@ class Engine:
 
 
 _METHODS = ("learn_topics", "learn_explain", "learn_problem", "learn_check", "learn_solution", "evaluate", "history", "clear_history", "variables", "user_functions", "delete_function", "reset", "settings", "configure",
-            "functions", "constants", "categories", "info", "save_state", "load_state", "sample", "analyze")
+            "functions", "constants", "categories", "info", "save_state", "load_state", "sample", "sample3d", "analyze")
 _ENGINE: list[Any] = [None]
 
 

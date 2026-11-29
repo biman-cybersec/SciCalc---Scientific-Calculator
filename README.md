@@ -75,6 +75,7 @@ The first start takes a few seconds while the Python engine loads (about 14 MB i
 - **Complex numbers**, lists and matrices as first-class values.
 - Your own **user-defined functions**, and error messages that say what went wrong and where (`Syntax ERROR`, `Math ERROR`, `Argument ERROR`).
 - Tables of values for any function with `table1` and `table2`.
+- **3D graphs:** plot a surface z = f(x, y) that you can rotate (drag or arrow keys) and zoom (wheel, pinch, + and -). Colours show height, click a point to read its x, y and z, switch to a wireframe, change the ranges and the detail, and choose radians or degrees. Poles such as 1/(x*y) are cut off so the rest stays visible. It is drawn on a plain 2D canvas, so it works offline and on every device.
 - **Learn tab (educational mode):** step-by-step explanations for derivatives, integrals, equations, factoring, expanding and limits, plus endless practice problems (fractions, linear and quadratic equations, factoring, expanding, derivatives, integrals, limits) at three levels, with hints, worked solutions and a score. Answers are marked by value, so any equivalent form is accepted.
 - **Symbolic maths (exact, step by step):** derivatives, integrals (substitution, by parts, partial fractions), simplify, expand, factor, equation solving, limits and Taylor series, all as exact text, for example `sym_integ('x*e^x')` gives `x*e^x - e^x`. The `_steps` versions show the rules used. Built into SciCalc: no outside libraries.
 - **Arbitrary precision:** set Precision to 30, 50, 100, 300 or 1000 digits and every answer is computed with that many digits (`sqrt(2)`, `pi`, `e^(1/3)`, `30!`), or call `hp('sqrt(2)', 50)` for one answer.
@@ -260,7 +261,7 @@ Each module can be tested on its own, and `scicalc/MODULES.md` describes what ev
 
 - ~~Higher-precision mode~~ (done), ~~matrix decompositions and error analysis~~ (done)
 - Edit and recall entries in the history
-- 3D graphs, and graphs of parametric and polar curves
+- ~~3D graphs~~ (done: the 3D tab), graphs of parametric and polar curves
 - ~~Symbolic maths~~ (done: derivatives, integrals, simplification, equation solving with steps)
 - ~~Educational mode~~ (done: the Learn tab)
 - Packaged desktop and phone installers

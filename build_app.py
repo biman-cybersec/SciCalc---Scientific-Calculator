@@ -35,7 +35,7 @@ def main():
         print("Missing Pyodide files:", ", ".join(missing), "\nRun  python get_pyodide.py  once (needs internet).")
         return 1
     build_zip()
-    files = ["index.html", "style.css", "app.js", "graph.js", "learn.js", "credits.js", "engine.js", "py-worker.js", "manifest.webmanifest", "scicalc.zip"]
+    files = ["index.html", "style.css", "app.js", "graph.js", "learn.js", "graph3d.js", "credits.js", "engine.js", "py-worker.js", "manifest.webmanifest", "scicalc.zip"]
     files += sorted("icons/" + f for f in os.listdir(os.path.join(WEB, "icons")))
     files += ["pyodide/" + f for f in PYO]
     h = hashlib.sha256()
