@@ -54,6 +54,7 @@ from . import (  # noqa: F401  (loaded for their side effect: registering functi
     lib_precision,
     symbolic,
     lib_symbolic,
+    lib_education,
     constants_expansion,
     api,
 )

@@ -188,10 +188,11 @@
       b.setAttribute("aria-selected", b.dataset.tab === name ? "true" : "false");
       if (b.dataset.tab === name && b.scrollIntoView) b.scrollIntoView({ block: "nearest", inline: "nearest" });
     });
-    ["history", "graph", "functions", "constants", "memory", "settings"].forEach(function (t) { $("tab-" + t).hidden = t !== name; });
+    ["history", "graph", "learn", "functions", "constants", "memory", "settings"].forEach(function (t) { $("tab-" + t).hidden = t !== name; });
     if (name === "memory") renderMemory();
     if (name === "history") renderHistory();
     if (name === "graph" && window.SciGraph) window.SciGraph.show();
+    if (name === "learn" && window.SciLearn) window.SciLearn.show();
   }
 
   function renderHistory() {
@@ -510,6 +511,7 @@
       fillCategorySelect($("fnCat"), fnRows, "All categories");
       fillCategorySelect($("coCat"), coRows, "All categories");
       renderFunctions(); renderConstants(); renderModes(); renderSettings(); renderHistory();
+      if (window.SciLearn) window.SciLearn.init({ engine: engine, el: el, store: store });
       if (window.SciGraph) window.SciGraph.init({ engine: engine, el: el, store: store, toast: toast, getLine: function () { return expr.value; } });
       $("loading").hidden = true;
       setStatus("ready", navigator.serviceWorker && navigator.serviceWorker.controller ? "ready · works offline" : "ready");

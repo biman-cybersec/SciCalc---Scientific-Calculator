@@ -1,6 +1,6 @@
 """Plain-data API for apps (web, desktop, phone)
 
-Module 48 of 50.  An app should talk to the calculator ONLY through this module: every answer is plain data
+Module 51 of 53.  An app should talk to the calculator ONLY through this module: every answer is plain data
 (dict / list / str / number / bool / None) that can be turned into JSON, and no Python exception ever escapes.
 
     eng = Engine()
@@ -35,6 +35,7 @@ from .errors import CalcError, CalcSyntaxError
 from .registry import REGISTRY
 from .arithmetic import Lst, Mat, ar_normalize
 from .engine import ANGLE_MODES, Calculator, Result
+from .lib_education import EXPLAIN_TOPICS, PRACTICE_TOPICS, check_answer, explain_text, make_problem
 from .highprec import MAX_DIGITS, MIN_DIGITS, Unsupported, evaluate as hp_evaluate, format_hp
 
 def _kind(value):
@@ -410,8 +411,47 @@ class Engine:
             return {"ok": False, "error": "Argument ERROR", "detail": "the saved session is not valid"}
         return {"ok": True, "settings": self.settings()}
 
+    # ---------------------------------------------------------------- educational mode
+    def learn_topics(self):
+        """Topics of the Learn tab: {"ok", "explain": [{key, label, hint, example}], "practice": [{key, label}]}."""
+        return {"ok": True, "explain": [{"key": k, "label": v[0], "hint": v[1], "example": v[2]} for k, v in EXPLAIN_TOPICS.items()],
+                "practice": [{"key": k, "label": v} for k, v in PRACTICE_TOPICS.items()]}
 
-_METHODS = ("evaluate", "history", "clear_history", "variables", "user_functions", "delete_function", "reset", "settings", "configure",
+    def learn_explain(self, topic, text):
+        """Step-by-step working: {"ok": True, "text": "..."} or {"ok": False, "error", "detail"}."""
+        try:
+            return {"ok": True, "text": explain_text(topic, text)}
+        except CalcError as err:
+            return {"ok": False, "error": err.message, "detail": err.detail}
+        except (RecursionError, ValueError, TypeError, ZeroDivisionError, OverflowError):
+            return {"ok": False, "error": "Math ERROR", "detail": "this could not be worked out"}
+
+    def learn_problem(self, topic, level, seed):
+        """A practice problem: {"ok", "problem", "hint"}.  The same topic, level and seed always give the same problem."""
+        try:
+            p = make_problem(topic, level, seed)
+        except CalcError as err:
+            return {"ok": False, "error": err.message, "detail": err.detail}
+        return {"ok": True, "problem": p["problem"], "hint": p["hint"]}
+
+    def learn_check(self, topic, level, seed, answer):
+        """Mark an answer by its value: {"ok", "correct": bool, "message"}."""
+        try:
+            r = check_answer(topic, level, seed, answer)
+        except CalcError as err:
+            return {"ok": False, "error": err.message, "detail": err.detail}
+        return {"ok": True, "correct": r["correct"], "message": r["message"]}
+
+    def learn_solution(self, topic, level, seed):
+        """The model answer and its working: {"ok", "answer", "steps"}."""
+        try:
+            p = make_problem(topic, level, seed)
+        except CalcError as err:
+            return {"ok": False, "error": err.message, "detail": err.detail}
+        return {"ok": True, "answer": p["answer"], "steps": p["steps"]}
+
+
+_METHODS = ("learn_topics", "learn_explain", "learn_problem", "learn_check", "learn_solution", "evaluate", "history", "clear_history", "variables", "user_functions", "delete_function", "reset", "settings", "configure",
             "functions", "constants", "categories", "info", "save_state", "load_state", "sample", "analyze")
 _ENGINE: list[Any] = [None]
 

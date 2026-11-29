@@ -1,11 +1,12 @@
 /* written by build_app.py - do not edit */
-self.ASSET_VERSION = "3671b96ec9cc";
+self.ASSET_VERSION = "7bbd7dbed0fe";
 self.ASSETS = [
  "./",
  "index.html",
  "style.css",
  "app.js",
  "graph.js",
+ "learn.js",
  "credits.js",
  "engine.js",
  "py-worker.js",

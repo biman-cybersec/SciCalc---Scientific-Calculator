@@ -38,7 +38,7 @@
 
 ## What is SciCalc?
 
-SciCalc is a Casio-style scientific calculator with a much larger function library than a handheld one: **1,239 functions in 53 categories and 266 constants**, from trigonometry and matrices to chemistry, finance and unit conversion.
+SciCalc is a Casio-style scientific calculator with a much larger function library than a handheld one: **1,245 functions in 54 categories and 266 constants**, from trigonometry and matrices to chemistry, finance and unit conversion.
 
 You type an expression such as `sqrt(12)+sin(30)*pi` and get the answer, with the display modes you would expect from a scientific calculator (Norm, Fix, Sci, Eng, fractions, degrees/radians/grads, hex/bin/oct, DMS).
 
@@ -75,15 +75,17 @@ The first start takes a few seconds while the Python engine loads (about 14 MB i
 - **Complex numbers**, lists and matrices as first-class values.
 - Your own **user-defined functions**, and error messages that say what went wrong and where (`Syntax ERROR`, `Math ERROR`, `Argument ERROR`).
 - Tables of values for any function with `table1` and `table2`.
+- **Learn tab (educational mode):** step-by-step explanations for derivatives, integrals, equations, factoring, expanding and limits, plus endless practice problems (fractions, linear and quadratic equations, factoring, expanding, derivatives, integrals, limits) at three levels, with hints, worked solutions and a score. Answers are marked by value, so any equivalent form is accepted.
 - **Symbolic maths (exact, step by step):** derivatives, integrals (substitution, by parts, partial fractions), simplify, expand, factor, equation solving, limits and Taylor series, all as exact text, for example `sym_integ('x*e^x')` gives `x*e^x - e^x`. The `_steps` versions show the rules used. Built into SciCalc: no outside libraries.
 - **Arbitrary precision:** set Precision to 30, 50, 100, 300 or 1000 digits and every answer is computed with that many digits (`sqrt(2)`, `pi`, `e^(1/3)`, `30!`), or call `hp('sqrt(2)', 50)` for one answer.
 - **Graphing:** plot up to 6 equations on one graph, zoom and pan with mouse, touch or keyboard, trace values, and find intersections and x-axis crossings.
 
-**Library, 1,239 functions in 53 categories, for example:**
+**Library, 1,245 functions in 54 categories, for example:**
 
 | Area | Includes |
 |---|---|
 | Mathematics | Trigonometry, hyperbolic, exponentials and logs, powers and roots, calculus, algebra and sequences, special functions |
+| Education | `explain`, `practice`, `practice_check`, `practice_hint`, `practice_answer`, `practice_solution` |
 | Symbolic maths | `sym_diff`, `sym_integ`, `sym_definite`, `sym_simplify`, `sym_expand`, `sym_factor`, `sym_solve`, `sym_limit`, `sym_taylor`, and step-by-step versions |
 | Numerical accuracy | High-precision values, absolute/relative/percent error, significant digits, error propagation, `correct_digits` |
 | Number theory and discrete | Combinatorics, primes, gcd/lcm, base-N and logic |
@@ -93,7 +95,7 @@ The first start takes a few seconds while the Python engine loads (about 14 MB i
 | Everyday | Finance, unit conversions (83 functions), health and fitness, cooking and home, calendar and dates |
 
 **The app**
-- **Searchable Functions and Constants browser**: find any of the 1,239 functions by name or category, read what it does, and run its built-in example with one tap.
+- **Searchable Functions and Constants browser**: find any of the 1,245 functions by name or category, read what it does, and run its built-in example with one tap.
 - **History** (tap an entry to reuse it), **Memory** and **Settings** tabs.
 - Tap the result to copy it.
 - Blueprint-style interface with automatic **dark and light themes**, press animations on every control, and a responsive layout that adapts from phone to desktop.
@@ -156,7 +158,7 @@ flowchart LR
     WK --> PY["Pyodide<br/>Python in WebAssembly"]
     PY --> API["scicalc/api.py<br/>Engine and dispatch"]
     API --> CORE["Parser, evaluator,<br/>display formatting"]
-    CORE --> LIB["53 function libraries<br/>1,239 functions, 266 constants"]
+    CORE --> LIB["54 function libraries<br/>1,245 functions, 266 constants"]
     SW["Service worker<br/>sw.js"] -. "caches every file for offline use" .-> UI
 ```
 
@@ -164,7 +166,7 @@ flowchart LR
 - **Registry** (`registry.py`): every function and constant registers itself with a decorator, such as `@register("nCr", ...)`. The Functions tab, the help text and the self-test are all generated from the same registry, so they cannot drift apart.
 - **API** (`api.py`): the only door apps use. Every answer is plain data (dict, list, string, number) and no Python exception ever escapes.
 - **Web Worker**: Python runs off the main thread, so the screen never freezes. If a calculation takes longer than 20 seconds, the worker is restarted and your session is restored.
-- **Service worker**: precaches the 18 app files, so once loaded the app works with no network.
+- **Service worker**: precaches the 20 app files, so once loaded the app works with no network.
 - **Nothing leaves your device.** There is no backend, no tracking and no account.
 
 ## Run it yourself
@@ -217,14 +219,14 @@ This regenerates `webapp/scicalc.zip` and `webapp/assets.js` (the file list and 
 ## Testing
 
 ```bash
-python calculator.py --selftest     # all 26,494 checks
+python calculator.py --selftest     # all 26,624 checks
 python run_tests.py --all           # every module, one section each
 python run_tests.py lib_trig        # just one module
 python run_tests.py --topics        # list the test topics
 python scicalc/lib_trig.py          # running a module file directly tests that module
 ```
 
-The suite has **26,494 checks** with **0 problems**, covering every function, the parser's error handling, display modes, saving and loading sessions, and the app API. The code is also clean under Pyright (Python 3.12, basic mode), configured in `pyrightconfig.json`.
+The suite has **26,624 checks** with **0 problems**, covering every function, the parser's error handling, display modes, saving and loading sessions, and the app API. The code is also clean under Pyright (Python 3.12, basic mode), configured in `pyrightconfig.json`.
 
 ## Project structure
 
@@ -236,13 +238,13 @@ The suite has **26,494 checks** with **0 problems**, covering every function, th
 ├── serve.py               tiny local web server
 ├── get_pyodide.py         downloads Pyodide into webapp/pyodide
 ├── netlify.toml           Netlify settings
-├── scicalc/               the calculator engine (52 modules)
+├── scicalc/               the calculator engine (53 modules)
 │   ├── errors.py, registry.py, arithmetic.py, display.py
 │   ├── parser.py, engine.py
 │   ├── lib_*.py           function libraries (trig, physics, finance, ...)
 │   ├── constants_expansion.py
 │   ├── api.py             the plain-data interface used by apps
-│   └── tests/             43 test files
+│   └── tests/             44 test files
 ├── webapp/                the offline web app (PWA)
 │   ├── index.html, style.css, app.js
 │   ├── engine.js, py-worker.js, sw.js
@@ -260,7 +262,7 @@ Each module can be tested on its own, and `scicalc/MODULES.md` describes what ev
 - Edit and recall entries in the history
 - 3D graphs, and graphs of parametric and polar curves
 - ~~Symbolic maths~~ (done: derivatives, integrals, simplification, equation solving with steps)
-- Educational mode (explanations and practice problems)
+- ~~Educational mode~~ (done: the Learn tab)
 - Packaged desktop and phone installers
 
 ## License and credit

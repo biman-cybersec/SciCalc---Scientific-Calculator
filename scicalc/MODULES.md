@@ -1,6 +1,6 @@
 # SCICALC modules
 
-52 modules in `scicalc/`, loaded top to bottom. Every module imports explicitly, by name, what it uses from the module that defines it (so VS Code / Pylance can follow every name). `scicalc/__init__.py` imports the modules in this order, which is also the order functions and constants are registered.
+53 modules in `scicalc/`, loaded top to bottom. Every module imports explicitly, by name, what it uses from the module that defines it (so VS Code / Pylance can follow every name). `scicalc/__init__.py` imports the modules in this order, which is also the order functions and constants are registered.
 
 Run `python run_tests.py <module>` to test one of them, or `python run_tests.py` for this list.
 
@@ -54,10 +54,11 @@ Run `python run_tests.py <module>` to test one of them, or `python run_tests.py`
 | 46 | `lib_precision.py` | Precision and error analysis: hp(), error measures, error propagation | 198 | 12 | precision_errors, high_precision |
 | 47 | `symbolic.py` | Symbolic engine core: expression trees, parser, printer, simplify, derivatives, expand, factor | 1179 |  | symbolic_core |
 | 48 | `lib_symbolic.py` | Symbolic maths functions: integrals, equations, limits, series, step-by-step output | 949 | 14 | symbolic_calculus |
-| 49 | `constants_expansion.py` | Constants expansion (266 total) and sym_form | 268 | 1 | constants, symbolic_output |
-| 50 | `api.py` | Plain-data API for apps (web, desktop, phone) | 223 |  | api |
-| 51 | `selftest.py` | selftest() runner | 111 |  |  |
-| 52 | `app.py` | print_docs() and main() | 68 |  |  |
+| 49 | `lib_education.py` | Educational mode: explanations, practice problems, answer marking | 540 | 6 | education |
+| 50 | `constants_expansion.py` | Constants expansion (266 total) and sym_form | 268 | 1 | constants, symbolic_output |
+| 51 | `api.py` | Plain-data API for apps (web, desktop, phone) | 223 |  | api |
+| 52 | `selftest.py` | selftest() runner | 111 |  |  |
+| 53 | `app.py` | print_docs() and main() | 68 |  |  |
 
 ## Other files
 

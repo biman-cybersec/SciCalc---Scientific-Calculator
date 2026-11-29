@@ -1,6 +1,6 @@
 """Symbolic maths functions: derivatives, integrals, simplification, equation solving, series and limits
 
-Module 48 of 52.  The calculator functions of the symbolic engine (symbolic.py).  Expressions are written in quotes,
+Module 48 of 53.  The calculator functions of the symbolic engine (symbolic.py).  Expressions are written in quotes,
 for example sym_diff('x^2*sin(x)'), and the answer comes back as exact text.  Angles are in radians.
 """
 
@@ -704,6 +704,8 @@ def _quadratic_roots(a, b, c, log) -> list:
     out = [div(add(neg(b), root), two_a)]
     if D != ZERO:
         out.append(div(sub(neg(b), root), two_a))
+    if D[0] == "n" and D[1] >= 0 and a[0] == "n" and b[0] == "n":     # (-2 + 4*sqrt(2))/2 -> -1 + 2*sqrt(2)
+        out = [expand(t) for t in out]
     return out
 
 
