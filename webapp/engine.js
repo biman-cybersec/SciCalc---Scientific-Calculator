@@ -52,6 +52,7 @@
         } else if (m.type === "ready") {
           resolve();
         } else if (m.type === "fatal") {
+          self._dropWorker(worker);
           reject(new Error(m.text));
         } else if (m.type === "result") {
           const p = self.pending.get(m.id);
@@ -63,9 +64,16 @@
         }
       };
       worker.onerror = function (ev) {
+        self._dropWorker(worker);
         reject(new Error(ev.message || "the engine could not start"));
       };
     });
+  };
+
+  /* a worker that failed to start is stopped and forgotten, so it cannot keep running or receive calls */
+  Engine.prototype._dropWorker = function (worker) {
+    try { worker.terminate(); } catch (e) { /* already gone */ }
+    if (this.worker === worker) this.worker = null;
   };
 
   Engine.prototype.call = function (method) {

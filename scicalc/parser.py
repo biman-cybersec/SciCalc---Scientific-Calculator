@@ -1,6 +1,6 @@
 """Tokenizer and parser
 
-Module 5 of 47.  Taken from lines 634-991 of the original single-file calculator.py.
+Module 5 of 53.  Taken from lines 634-991 of the original single-file calculator.py.
 Every name used here is imported explicitly from the module that defines it.
 """
 
@@ -99,8 +99,9 @@ def tokenize(text, known):
             while i < n and text[i] != quote_char:
                 val_chars.append(text[i])
                 i += 1
-            if i < n:
-                i += 1  # consume closing quote
+            if i >= n:
+                raise CalcSyntaxError("missing closing quote", start_pos)
+            i += 1  # consume closing quote
             tokens.append(Token("STR", "".join(val_chars), start_pos))
             continue
         if ch == "0" and _BASEN.match(text, i):                       # 0xFF, 0b1010, 0o17

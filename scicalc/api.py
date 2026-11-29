@@ -405,8 +405,8 @@ class Engine:
     def analyze(self, exprs, xmin, xmax, angle="rad"):
         """Where each curve crosses the x axis and where curves cross each other, inside [xmin, xmax].
 
-        {"ok": True, "roots": [{"curve", "x"}], "intersections": [{"a", "b", "x", "y"}]}.  Points where a curve only touches
-        the axis without crossing it (such as x^2 at 0) are not found; jumps such as tan(x) at pi/2 are not counted.
+        {"ok": True, "roots": [{"curve", "x"}], "intersections": [{"a", "b", "x", "y"}]}.  A curve that only touches the axis (such as x^2 at 0) is
+        found too, to about 8 digits; jumps such as tan(x) at pi/2 are not counted.
         """
         try:
             xmin, xmax, n = self._graph_args(exprs, xmin, xmax, 1500)
@@ -449,6 +449,25 @@ class Engine:
                     r = diff(x)
                     if r is not None and abs(r) <= 1e-6 * scale:        # a real crossing, not a jump through infinity
                         found.append(x)
+            for k in range(1, n - 1):                                   # a curve that only touches (x^2 at 0): a dip in |d| down to zero
+                p, h, q = d[k - 1], d[k], d[k + 1]
+                if p is None or h is None or q is None or h == 0 or p * h <= 0 or h * q <= 0 or abs(h) > abs(p) or abs(h) > abs(q):
+                    continue
+                lo, hi = xs[k - 1], xs[k + 1]
+                for _ in range(80):
+                    m1, m2 = lo + (hi - lo) / 3, hi - (hi - lo) / 3
+                    v1, v2 = diff(m1), diff(m2)
+                    if v1 is None or v2 is None:
+                        break
+                    if abs(v1) < abs(v2):
+                        hi = m2
+                    else:
+                        lo = m1
+                x = (lo + hi) / 2
+                v = diff(x)
+                if v is not None and abs(v) <= 1e-9 * max(1.0, abs(fa.at(x) or 0.0)):
+                    found.append(x + 0.0)
+            found.sort()
             clean = []
             for x in found:
                 if not clean or abs(x - clean[-1]) > 1e-9 * max(1.0, abs(x)):

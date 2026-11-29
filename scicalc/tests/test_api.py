@@ -193,3 +193,23 @@ def checks_api_42(check):
     out = json.loads(dispatch("sample3d", json.dumps(["x*y", -1, 1, -1, 1, 5])))
     check("3d dispatch", (out["ok"], out["zs"][0]), (True, 1.0))
     check("3d dispatch bad payload", json.loads(dispatch("sample3d", '["x"]'))["ok"], False)
+
+    # ---------------------------------------------------------------- audit fixes: strings, numerical safety, touching roots
+    for bad in ("'hello", "\"hello", "\"hello'", "'a' + 'b"):
+        r = e.evaluate(bad)
+        check(f"unterminated string rejected {bad}", (r["ok"], r["error"]), (False, "Syntax ERROR"))
+    check("closed strings still work", [e.evaluate(t)["text"] for t in ("'hi'", "\"hi\"")], ["hi", "hi"])
+    e = Engine()                                                    # a fresh engine: earlier checks changed its display settings
+    for ex_, lo, hi, want in [("x", 0, 2, "0"), ("x-2", 0, 2, "2"), ("x", 2, 0, "0"), ("x^3 - x - 2", 1, 2, "1.521379709")]:
+        check(f"bisection {ex_} on [{lo}, {hi}]", e.evaluate(f"root_bisection('{ex_}', {lo}, {hi})")["text"], want)
+    check("bisection not bracketed", e.evaluate("root_bisection('x^2+1', 0, 2)")["ok"], False)
+    check("bisection equal ends", e.evaluate("root_bisection('x', 1, 1)")["ok"], False)
+    for payload in ("().__class__", "[c for c in ().__class__.__base__.__subclasses__()]", "__import__('os').getpid()",
+                    "(lambda: 1)()", "x.real", "9**9**9**9", "open('x')"):
+        check(f"numerical text cannot run code: {payload[:28]}", e.evaluate(f"root_bisection('{payload}', 0, 1)")["ok"], False)
+    check("numerical safe evaluator still does maths", e.evaluate("num_integrate_simpson('sqrt(x)+sin(pi*x)^2*exp(-x)', 0, 1, 100)")["ok"], True)
+    for ex_, lo, hi, want in [("x^2", -3, 3, [0.0]), ("x^2-4*x+4", -3, 6, [2.0]), ("abs(x-1)", -3, 3, [1.0])]:
+        a = e.analyze([ex_], lo, hi)
+        check(f"touching root of {ex_}", [round(r["x"], 6) for r in a["roots"]], want)
+    check("no touching root for x^2+1 or 1/x", [e.analyze([t], -3, 3)["roots"] for t in ("x^2+1", "1/x")], [[], []])
+    check("parabola touches a line", [round(p["x"], 5) for p in e.analyze(["x^2", "0*x"], -3, 3)["intersections"]], [0.0])

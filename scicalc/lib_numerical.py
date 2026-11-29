@@ -1,6 +1,6 @@
 """Sprint 2A: numerical methods and differential equations
 
-Module 20 of 47.  Taken from lines 5976-6284 of the original single-file calculator.py.
+Module 21 of 53.  Taken from lines 5976-6284 of the original single-file calculator.py.
 Every name used here is imported explicitly from the module that defines it.
 """
 
@@ -16,7 +16,9 @@ if __name__ == "__main__":      # run directly (e.g. VS Code "Run Python File"):
     sys.argv = ["run_tests.py", "lib_numerical"]
     runpy.run_path(os.path.join(_root, "run_tests.py"), run_name="__main__")
 
+import ast
 import math
+import operator
 
 from .registry import register
 from .lib_regression import _parse_numeric_args
@@ -40,20 +42,52 @@ def _eval_expr(expr_str, variables):
 
     cleaned = str(expr_str).strip().strip("'\"")
     cleaned = cleaned.replace("^", "**").replace("×", "*").replace("÷", "/")
-
-    allowed_globals = {
-        "__builtins__": None,
-        "math": math,
-        "sin": math.sin, "cos": math.cos, "tan": math.tan,
-        "asin": math.asin, "acos": math.acos, "atan": math.atan,
-        "sinh": math.sinh, "cosh": math.cosh, "tanh": math.tanh,
-        "exp": math.exp, "log": math.log, "log10": math.log10,
-        "sqrt": math.sqrt, "pi": math.pi, "e": math.e, "abs": abs
-    }
     try:
-        return float(eval(cleaned, {**allowed_globals, **variables}))
-    except Exception as exc:
+        return float(_safe_eval(cleaned, variables))
+    except Exception:
         raise ValueError("Math ERROR")
+
+
+_SAFE_FUNCS = {
+    "sin": math.sin, "cos": math.cos, "tan": math.tan,
+    "asin": math.asin, "acos": math.acos, "atan": math.atan,
+    "sinh": math.sinh, "cosh": math.cosh, "tanh": math.tanh,
+    "exp": math.exp, "log": math.log, "ln": math.log, "log10": math.log10,
+    "sqrt": math.sqrt, "abs": abs,
+}
+_SAFE_CONSTS = {"pi": math.pi, "e": math.e}
+_BIN_OPS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
+            ast.Div: operator.truediv, ast.Pow: operator.pow, ast.Mod: operator.mod}
+
+
+def _safe_eval(text, variables):
+    """Evaluate a plain maths expression by walking its syntax tree. Only numbers, the given variable names,
+    pi and e, + - * / ** %, and the listed functions are allowed, so nothing else can run (no attributes,
+    no indexing, no comprehensions). All numbers are floats, so a huge power overflows instead of hanging."""
+    tree = ast.parse(text, mode="eval")
+
+    def walk(node):
+        if isinstance(node, ast.Expression):
+            return walk(node.body)
+        if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)) and not isinstance(node.value, bool):
+            return float(node.value)
+        if isinstance(node, ast.Name):
+            if node.id in variables:
+                return float(variables[node.id])
+            if node.id in _SAFE_CONSTS:
+                return _SAFE_CONSTS[node.id]
+            raise ValueError("unknown name")
+        if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub)):
+            v = walk(node.operand)
+            return v if isinstance(node.op, ast.UAdd) else -v
+        if isinstance(node, ast.BinOp) and type(node.op) in _BIN_OPS:
+            return float(_BIN_OPS[type(node.op)](walk(node.left), walk(node.right)))
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in _SAFE_FUNCS
+                and not node.keywords and len(node.args) in (1, 2)):
+            return float(_SAFE_FUNCS[node.func.id](*[walk(a) for a in node.args]))
+        raise ValueError("not allowed")
+
+    return walk(tree)
 
 
 @register("root_bisection", CAT_NUMERICAL, "Find root of an expression string within interval [a, b] using Bisection method", args=(3, 5), exact=True, example="root_bisection('x^3 - x - 2', 1, 2) => 1.521379709")
@@ -63,6 +97,15 @@ def root_bisection(expr_str, a, b, tol=1e-7, max_iter=100):
 
     fa = _eval_expr(expr_str, {"x": a})
     fb = _eval_expr(expr_str, {"x": b})
+    if not (math.isfinite(a) and math.isfinite(b) and math.isfinite(tol) and tol > 0 and a != b):
+        raise ValueError("Argument ERROR")
+    if a > b:
+        a, b = b, a
+        fa, fb = fb, fa
+    if fa == 0:
+        return a
+    if fb == 0:
+        return b
     if fa * fb > 0:
         raise ValueError("Math ERROR: Root not bracketed")
 

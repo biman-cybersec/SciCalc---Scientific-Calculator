@@ -78,7 +78,7 @@ The first start takes a few seconds while the Python engine loads (about 14 MB i
 - **3D graphs:** plot a surface z = f(x, y) that you can rotate (drag or arrow keys) and zoom (wheel, pinch, + and -). Colours show height, click a point to read its x, y and z, switch to a wireframe, change the ranges and the detail, and choose radians or degrees. Poles such as 1/(x*y) are cut off so the rest stays visible. It is drawn on a plain 2D canvas, so it works offline and on every device.
 - **Learn tab (educational mode):** step-by-step explanations for derivatives, integrals, equations, factoring, expanding and limits, plus endless practice problems (fractions, linear and quadratic equations, factoring, expanding, derivatives, integrals, limits) at three levels, with hints, worked solutions and a score. Answers are marked by value, so any equivalent form is accepted.
 - **Symbolic maths (exact, step by step):** derivatives, integrals (substitution, by parts, partial fractions), simplify, expand, factor, equation solving, limits and Taylor series, all as exact text, for example `sym_integ('x*e^x')` gives `x*e^x - e^x`. The `_steps` versions show the rules used. Built into SciCalc: no outside libraries.
-- **Arbitrary precision:** set Precision to 30, 50, 100, 300 or 1000 digits and every answer is computed with that many digits (`sqrt(2)`, `pi`, `e^(1/3)`, `30!`), or call `hp('sqrt(2)', 50)` for one answer.
+- **Arbitrary precision:** set Precision to 30, 50, 100, 300 or 1000 digits and the core operations are computed with that many digits (`+ - * / ^`, `sqrt`, `pi`, `e^x`, `ln`, trig, factorials such as `30!`). Functions without a high-precision version (for example `gamma(1/3)`) fall back to ordinary 15-digit arithmetic and the answer carries a note saying so. Or call `hp('sqrt(2)', 50)` for one answer.
 - **Graphing:** plot up to 6 equations on one graph, zoom and pan with mouse, touch or keyboard, trace values, and find intersections and x-axis crossings.
 
 **Library, 1,245 functions in 54 categories, for example:**
@@ -220,14 +220,14 @@ This regenerates `webapp/scicalc.zip` and `webapp/assets.js` (the file list and 
 ## Testing
 
 ```bash
-python calculator.py --selftest     # all 26,624 checks
+python calculator.py --selftest     # all 26,665 checks
 python run_tests.py --all           # every module, one section each
 python run_tests.py lib_trig        # just one module
 python run_tests.py --topics        # list the test topics
 python scicalc/lib_trig.py          # running a module file directly tests that module
 ```
 
-The suite has **26,624 checks** with **0 problems**, covering every function, the parser's error handling, display modes, saving and loading sessions, and the app API. The code is also clean under Pyright (Python 3.12, basic mode), configured in `pyrightconfig.json`.
+The suite has **26,665 checks** with **0 problems**, covering every function, the parser's error handling, display modes, saving and loading sessions, and the app API. The code is also clean under Pyright (Python 3.12, basic mode), configured in `pyrightconfig.json`.
 
 ## Project structure
 
@@ -256,6 +256,12 @@ The suite has **26,624 checks** with **0 problems**, covering every function, th
 ```
 
 Each module can be tested on its own, and `scicalc/MODULES.md` describes what every module does.
+
+## Known limits
+
+- The 2D graph finds crossings and touching points by sampling 1500 positions, so two roots closer together than the sampling step can be missed.
+- Numerical-method functions (`root_bisection`, `num_integrate_*`, `ode_*`) read their expression text with a small safe evaluator that allows only numbers, `x`/`y`, `pi`, `e`, the arithmetic operators and common maths functions. It never runs arbitrary code.
+- The self-test proves the functions match their own recorded examples; it is not a substitute for checking results against an independent reference.
 
 ## Roadmap
 
