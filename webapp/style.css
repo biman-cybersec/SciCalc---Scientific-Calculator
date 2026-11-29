@@ -107,6 +107,7 @@ header h1 { margin: 0; font-size: 1.25rem; font-weight: 650; letter-spacing: .01
 .result { text-align: right; font: 600 2.3rem/1.25 var(--mono); min-height: 1.3em; word-break: break-all; color: var(--signal); cursor: copy; letter-spacing: -.01em; }
 .result.small { font-size: 1.35rem; }
 .result.long { font-size: .95rem; line-height: 1.35; font-weight: 500; overflow-wrap: anywhere; max-height: 11em; overflow-y: auto; }
+.result.multi { white-space: pre-wrap; text-align: left; font-size: .95rem; line-height: 1.45; font-weight: 500; }
 .result.error { color: var(--error); font-size: 1.5rem; font-weight: 600; }
 .result.fresh { animation: ink .28s ease-out; }
 @keyframes ink { from { clip-path: inset(0 0 0 100%); opacity: .4; } to { clip-path: inset(0 0 0 0); opacity: 1; } }

@@ -98,7 +98,7 @@
   function showResult(r) {
     const res = $("result");
     const len = r.text ? r.text.length : 0;
-    res.className = "result fresh" + (r.kind === "list" || r.kind === "matrix" || len > 18 ? " small" : "") + (len > 60 ? " long" : "");
+    res.className = "result fresh" + (r.kind === "list" || r.kind === "matrix" || len > 18 ? " small" : "") + (len > 60 ? " long" : "") + (r.text && r.text.indexOf("\n") >= 0 ? " multi" : "");
     res.textContent = r.text;
     $("decimal").textContent = r.decimal != null && r.decimal !== "" ? "≈ " + r.decimal : "";
     $("detail").textContent = r.note || (r.digits ? r.digits + " digits" : "");

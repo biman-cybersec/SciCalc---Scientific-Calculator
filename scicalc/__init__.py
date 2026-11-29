@@ -52,6 +52,8 @@ from . import (  # noqa: F401  (loaded for their side effect: registering functi
     lib_type_extensions,
     lib_decomp,
     lib_precision,
+    symbolic,
+    lib_symbolic,
     constants_expansion,
     api,
 )

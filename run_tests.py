@@ -27,7 +27,7 @@ MODULES = [
     "lib_numtheory_sprint3", "lib_algebra", "menu", "cli", "lib_geometry_extras", "lib_calculus", "lib_basen",
     "lib_complex_c", "lib_vectors_matrices", "lib_physics", "lib_finance_calendar", "lib_lists_matrices",
     "lib_chemistry", "lib_complex_type", "lib_equations_tables", "lib_engineering", "lib_electronics", "lib_ml",
-    "lib_health", "lib_astronomy_geodesy", "lib_cooking_home", "lib_type_extensions", "lib_decomp", "lib_precision", "constants_expansion",
+    "lib_health", "lib_astronomy_geodesy", "lib_cooking_home", "lib_type_extensions", "lib_decomp", "lib_precision", "symbolic", "lib_symbolic", "constants_expansion",
     "api", "selftest", "app",
 ]
 
@@ -79,6 +79,8 @@ TOPICS = {
     "lib_type_extensions": ["type_extensions"],
     "lib_decomp": ["decomposition"],
     "lib_precision": ["precision_errors", "high_precision"],
+    "symbolic": ["symbolic_core"],
+    "lib_symbolic": ["symbolic_calculus"],
     "constants_expansion": ["constants", "symbolic_output"],
     "selftest": [],
     "app": [],

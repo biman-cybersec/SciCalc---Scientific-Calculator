@@ -55,6 +55,8 @@ SECTIONS = [
     (43, 'high-precision arithmetic', 'high_precision', 'checks_high_precision_43', ('check', 'run', 'text', 'ex')),
     (44, 'matrix decompositions', 'decomposition', 'checks_decomposition_44', ('check', 'run', 'ex')),
     (45, 'precision and error analysis', 'precision_errors', 'checks_precision_errors_45', ('check', 'run', 'ex', 'near')),
+    (46, 'symbolic engine core', 'symbolic_core', 'checks_symbolic_core_46', ('check',)),
+    (47, 'symbolic maths functions', 'symbolic_calculus', 'checks_symbolic_calculus_47', ('check', 'run', 'ex')),
 ]
 
 
