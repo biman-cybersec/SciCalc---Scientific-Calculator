@@ -58,6 +58,7 @@ SECTIONS = [
     (46, 'symbolic engine core', 'symbolic_core', 'checks_symbolic_core_46', ('check',)),
     (47, 'symbolic maths functions', 'symbolic_calculus', 'checks_symbolic_calculus_47', ('check', 'run', 'ex')),
     (48, 'educational mode', 'education', 'checks_education_48', ('check', 'run', 'ex')),
+    (49, 'hard inputs checked against SciPy values', 'math_edge_cases', 'checks_math_edge_cases_49', ('check',)),
 ]
 
 

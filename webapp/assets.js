@@ -1,5 +1,5 @@
 /* written by build_app.py - do not edit */
-self.ASSET_VERSION = "9b42d74415d5";
+self.ASSET_VERSION = "c2bd7d673736";
 self.ASSETS = [
  "./",
  "index.html",

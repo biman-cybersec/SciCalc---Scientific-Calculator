@@ -75,21 +75,39 @@ def norm_between(a, b, mean=0.0, stdev=1.0):
     return 0.5 * (math.erf(zb) - math.erf(za))
 
 
+def _count(value):
+    """A count (trials, successes, draws): 5 and 5.0 are fine, 1.9 is an error, it used to be cut to 1 without a word."""
+    v = float(value)
+    if not math.isfinite(v) or v != int(v):
+        raise ValueError("Argument ERROR")
+    return int(v)
+
+
+def _binom_log_pmf(k, n, p):
+    """log P(X = k) for a binomial, with p strictly between 0 and 1."""
+    return (math.lgamma(n + 1.0) - math.lgamma(k + 1.0) - math.lgamma(n - k + 1.0)
+            + k * math.log(p) + (n - k) * math.log1p(-p))
+
+
 @register("binom_pmf", CAT_PROB_DIST, "Binomial PMF P(X = k) for n trials and success probability p", args=3, example="binom_pmf(3, 5, 0.5) => 0.3125")
 def binom_pmf(k, n, p):
-    k, n, p = int(k), int(n), float(p)
+    k, n, p = _count(k), _count(n), float(p)
     if n < 0 or k < 0 or k > n or p < 0.0 or p > 1.0:
         raise ValueError("Math ERROR")
+    if n > 1000 and 0.0 < p < 1.0:                   # ncr(n, k) is a huge integer: use logarithms so it cannot overflow
+        return math.exp(_binom_log_pmf(k, n, p))
     return ncr(n, k) * (p ** k) * ((1.0 - p) ** (n - k))
 
 
 @register("binom_cdf", CAT_PROB_DIST, "Binomial CDF P(X <= k) for n trials and success probability p", args=3, example="binom_cdf(3, 5, 0.5) => 0.8125")
 def binom_cdf(k, n, p):
-    k, n, p = int(k), int(n), float(p)
+    k, n, p = _count(k), _count(n), float(p)
     if n < 0 or k < 0 or p < 0.0 or p > 1.0:
         raise ValueError("Math ERROR")
     if k >= n:
         return 1.0
+    if n > 1000 and 0.0 < p < 1.0:
+        return min(1.0, sum(math.exp(_binom_log_pmf(i, n, p)) for i in range(k + 1)))
     total = 0.0
     for i in range(0, min(k, n) + 1):
         total += ncr(n, i) * (p ** i) * ((1.0 - p) ** (n - i))
@@ -98,7 +116,7 @@ def binom_cdf(k, n, p):
 
 @register("geom_pmf", CAT_PROB_DIST, "Geometric PMF P(X = k) for success probability p", args=2, example="geom_pmf(3, 0.5) => 0.125")
 def geom_pmf(k, p):
-    k, p = int(k), float(p)
+    k, p = _count(k), float(p)
     if k < 1 or p <= 0.0 or p > 1.0:
         raise ValueError("Math ERROR")
     return ((1.0 - p) ** (k - 1)) * p
@@ -106,7 +124,7 @@ def geom_pmf(k, p):
 
 @register("geom_cdf", CAT_PROB_DIST, "Geometric CDF P(X <= k) for success probability p", args=2, example="geom_cdf(3, 0.5) => 0.875")
 def geom_cdf(k, p):
-    k, p = int(k), float(p)
+    k, p = _count(k), float(p)
     if k < 1 or p <= 0.0 or p > 1.0:
         raise ValueError("Math ERROR")
     return 1.0 - ((1.0 - p) ** k)
@@ -114,7 +132,7 @@ def geom_cdf(k, p):
 
 @register("poisson_cdf", CAT_PROB_DIST, "Poisson CDF P(X <= k) for rate lambda", args=2, example="poisson_cdf(3, 2) => 0.8571234605")
 def poisson_cdf(k, lam):
-    k, lam = int(k), float(lam)
+    k, lam = _count(k), float(lam)
     if k < 0 or lam <= 0.0:
         raise ValueError("Math ERROR")
     if k > 200000:                                   # very long sums: use the incomplete gamma function instead  P(X <= k) = Q(k+1, lam)
@@ -126,25 +144,35 @@ def poisson_cdf(k, lam):
     return min(1.0, total)
 
 
+def _hyper_log_pmf(k, N, K, n):
+    def lc(a, b):
+        return math.lgamma(a + 1.0) - math.lgamma(b + 1.0) - math.lgamma(a - b + 1.0)
+    return lc(K, k) + lc(N - K, n - k) - lc(N, n)
+
+
 @register("hypergeom_pmf", CAT_PROB_DIST, "Hypergeometric PMF P(X = k) given population N, successes K, draws n", args=4, example="hypergeom_pmf(2, 10, 5, 4) => 0.4761904762")
 def hypergeom_pmf(k, N, K, n):
-    k, N, K, n = int(k), int(N), int(K), int(n)
+    k, N, K, n = _count(k), _count(N), _count(K), _count(n)
     if N < 0 or K < 0 or n < 0 or K > N or n > N or k < 0 or k > n:
         raise ValueError("Math ERROR")
     if k > K or (n - k) > (N - K):
         return 0.0
+    if N > 1000:                                     # big binomial coefficients: work with logarithms
+        return math.exp(_hyper_log_pmf(k, N, K, n))
     return (ncr(K, k) * ncr(N - K, n - k)) / ncr(N, n)
 
 
 @register("hypergeom_cdf", CAT_PROB_DIST, "Hypergeometric CDF P(X <= k) given N, K, n", args=4, example="hypergeom_cdf(2, 10, 5, 4) => 0.7380952381")
 def hypergeom_cdf(k, N, K, n):
-    k, N, K, n = int(k), int(N), int(K), int(n)
+    k, N, K, n = _count(k), _count(N), _count(K), _count(n)
     if N < 0 or K < 0 or n < 0 or K > N or n > N or k < 0:
         raise ValueError("Math ERROR")
     low = max(0, n - (N - K))
     high = min(k, K, n)
     if low > high:
         return 0.0 if k >= low else 0.0
+    if N > 1000:
+        return min(1.0, sum(math.exp(_hyper_log_pmf(i, N, K, n)) for i in range(low, min(k, high) + 1)))
     total = 0.0
     denom = ncr(N, n)
     for i in range(low, min(k, high) + 1):
@@ -248,7 +276,8 @@ def chisq_pdf(x, df):
             return float('inf')
         else:
             return 0.0
-    return (x ** (df / 2.0 - 1.0) * math.exp(-x / 2.0)) / ((2.0 ** (df / 2.0)) * math.gamma(df / 2.0))
+    log_pdf = (df / 2.0 - 1.0) * math.log(x) - x / 2.0 - (df / 2.0) * math.log(2.0) - math.lgamma(df / 2.0)
+    return math.exp(log_pdf)
 
 
 @register("chisq_cdf", CAT_PROB_DIST, "Chi-square distribution CDF for df degrees of freedom", args=2, example="chisq_cdf(3, 2) => 0.7768698399")
@@ -360,8 +389,8 @@ def beta_pdf(x, alpha, beta_param):
         if (x == 0.0 and alpha < 1.0) or (x == 1.0 and beta_param < 1.0):
             return float('inf')
         return 0.0
-    beta_val = math.exp(math.lgamma(alpha) + math.lgamma(beta_param) - math.lgamma(alpha + beta_param))
-    return (x ** (alpha - 1.0)) * ((1.0 - x) ** (beta_param - 1.0)) / beta_val
+    log_beta = math.lgamma(alpha) + math.lgamma(beta_param) - math.lgamma(alpha + beta_param)
+    return math.exp((alpha - 1.0) * math.log(x) + (beta_param - 1.0) * math.log1p(-x) - log_beta)
 
 
 @register("beta_cdf", CAT_PROB_DIST, "Beta distribution CDF with parameters alpha and beta on [0, 1]", args=3, example="beta_cdf(0.5, 2, 2) => 0.5")

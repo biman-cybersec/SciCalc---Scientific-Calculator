@@ -53,7 +53,7 @@ TOPICS = {
     "lib_distributions": ["distributions"],
     "lib_regression": ["statistics"],
     "lib_inference": ["inference"],
-    "lib_numerical": ["calculus"],
+    "lib_numerical": ["calculus", "math_edge_cases"],
     "lib_units": ["units"],
     "lib_numtheory_sprint3": ["number_theory"],
     "lib_algebra": ["algebra"],
