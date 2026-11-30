@@ -1,6 +1,6 @@
 """Sprint 5A: calculus and numerical analysis
 
-Module 27 of 47.  Taken from lines 8924-9318 of the original single-file calculator.py.
+Module 28 of 53.  Taken from lines 8924-9318 of the original single-file calculator.py.
 Every name used here is imported explicitly from the module that defines it.
 """
 
@@ -183,6 +183,23 @@ def _limit_side(g, x0, side, from_inf=False):
     span = hi - lo
     if not (lo - span <= est <= hi + span):
         est = pts[-1][1]
+    # A limit exists only if the values really settle as h shrinks.  An oscillating function (cos(1/x) at 0, sin(x) at
+    # infinity) still gives six numbers that extrapolation turns into a confident but meaningless estimate, so check that
+    # the steps between neighbouring samples shrink, and that samples at other small h agree with the estimate.
+    vs = [v for h, v in pts]
+    scale = max(1.0, abs(est))
+    steps = [abs(vs[i + 1] - vs[i]) for i in range(len(vs) - 1)]
+    noise = 1e-9 * scale
+    if any(steps[i + 1] > 0.75 * steps[i] + noise for i in range(len(steps) - 1)):
+        raise MathError("no limit found: the values do not settle (it may not exist, or this numeric method cannot tell)")
+    for frac in (0.37, 0.61, 0.83):
+        h = hh[-1] * frac
+        try:
+            v = g(x0 + side * h)
+        except (MathError, OverflowError, ValueError, ZeroDivisionError):
+            continue
+        if math.isfinite(v) and abs(v - est) > 0.05 * scale + 2 * abs(est - pts[-1][1]):
+            raise MathError("no limit found: the values do not settle (it may not exist, or this numeric method cannot tell)")
     return est
 
 

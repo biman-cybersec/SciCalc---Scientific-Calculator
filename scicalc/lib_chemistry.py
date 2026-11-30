@@ -1,6 +1,6 @@
 """Phase 3: chemistry
 
-Module 34 of 47.  Taken from lines 11613-12100 of the original single-file calculator.py.
+Module 35 of 53.  Taken from lines 11613-12100 of the original single-file calculator.py.
 Every name used here is imported explicitly from the module that defines it.
 """
 
@@ -371,7 +371,7 @@ def ph_strong_base(c):
 def ph_weak_acid(c, ka):
     if not c > 0 or not ka > 0:
         raise MathError("c and Ka must be positive")
-    x = (-ka + math.sqrt(ka * ka + 4 * ka * c)) / 2
+    x = 2 * ka * c / (ka + math.sqrt(ka * ka + 4 * ka * c))      # same root as (-Ka + sqrt(Ka^2 + 4 Ka c)) / 2 without subtracting nearly equal numbers
     return round(-math.log10(x), 9)
 
 
@@ -379,7 +379,7 @@ def ph_weak_acid(c, ka):
 def ph_weak_base(c, kb):
     if not c > 0 or not kb > 0:
         raise MathError("c and Kb must be positive")
-    x = (-kb + math.sqrt(kb * kb + 4 * kb * c)) / 2
+    x = 2 * kb * c / (kb + math.sqrt(kb * kb + 4 * kb * c))
     return round(14 + math.log10(x), 9)
 
 

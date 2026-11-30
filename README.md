@@ -220,14 +220,14 @@ This regenerates `webapp/scicalc.zip` and `webapp/assets.js` (the file list and 
 ## Testing
 
 ```bash
-python calculator.py --selftest     # all 26,665 checks
+python calculator.py --selftest     # all 26,691 checks
 python run_tests.py --all           # every module, one section each
 python run_tests.py lib_trig        # just one module
 python run_tests.py --topics        # list the test topics
 python scicalc/lib_trig.py          # running a module file directly tests that module
 ```
 
-The suite has **26,665 checks** with **0 problems**, covering every function, the parser's error handling, display modes, saving and loading sessions, and the app API. The code is also clean under Pyright (Python 3.12, basic mode), configured in `pyrightconfig.json`.
+The suite has **26,691 checks** with **0 problems**, covering every function, the parser's error handling, display modes, saving and loading sessions, and the app API. The code is also clean under Pyright (Python 3.12, basic mode), configured in `pyrightconfig.json`.
 
 ## Project structure
 

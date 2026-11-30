@@ -1,6 +1,6 @@
 """Sprint 1A: special functions
 
-Module 16 of 47.  Taken from lines 3998-4556 of the original single-file calculator.py.
+Module 17 of 53.  Taken from lines 3998-4556 of the original single-file calculator.py.
 Every name used here is imported explicitly from the module that defines it.
 """
 
@@ -266,30 +266,45 @@ def zeta(s):
     return eta / (1.0 - (2.0 ** (1.0 - s)))
 
 
+def _hankel_pq(nu, x):
+    """The P and Q series of Hankel's large-x expansion of J_nu and Y_nu (stopped at the smallest term)."""
+    mu = 4.0 * nu * nu
+    p, q, term, k = 1.0, 0.0, 1.0, 0
+    last = float("inf")
+    while k < 60:
+        k += 1
+        term *= (mu - (2 * k - 1) ** 2) / (k * 8.0 * x)
+        if abs(term) > last or abs(term) < 1e-18:
+            break
+        last = abs(term)
+        if k % 2 == 1:
+            q += term if (k // 2) % 2 == 0 else -term
+        else:
+            p += -term if (k // 2) % 2 == 1 else term
+    return p, q
+
+
 def _bessel_j_int(n, x):
-    """Bessel function of the first kind J_n(x) for integer n >= 0."""
+    """Bessel function of the first kind J_n(x) for integer n >= 0.
+
+    Uses Bessel's integral J_n(x) = (1/pi) * integral_0^pi cos(n*t - x*sin t) dt.  The integrand is periodic, so the
+    plain trapezoid rule converges exponentially and is stable for every n and x (no cancellation in a series, no
+    asymptotic formula outside its range).  Very large x (much bigger than n squared) uses Hankel's expansion."""
     if x == 0.0:
         return 1.0 if n == 0 else 0.0
     ax = abs(x)
     sgn = -1.0 if (x < 0 and n % 2 == 1) else 1.0
-    if ax < 15.0 or ax < n + 5:
-        half_x = 0.5 * ax
-        term = (half_x ** n) / math.gamma(n + 1.0)
-        total = term
-        x2 = -0.25 * ax * ax
-        for k in range(1, 200):
-            term *= x2 / (k * (n + k))
-            total += term
-            if abs(term) < abs(total) * 1e-16:
-                break
-        return sgn * total
-    else:
+    if ax > 5000.0 and ax > 8.0 * n * n:
+        p, q = _hankel_pq(float(n), ax)
         chi = ax - (0.5 * n + 0.25) * math.pi
-        mu = 4.0 * n * n
-        z8 = 8.0 * ax
-        p = 1.0 - (mu - 1.0) * (mu - 9.0) / (2.0 * z8 * z8) + (mu - 1.0) * (mu - 9.0) * (mu - 25.0) * (mu - 49.0) / (24.0 * (z8 ** 4))
-        q = (mu - 1.0) / z8 - (mu - 1.0) * (mu - 9.0) * (mu - 25.0) / (6.0 * (z8 ** 3))
         return sgn * math.sqrt(2.0 / (math.pi * ax)) * (p * math.cos(chi) - q * math.sin(chi))
+    m = int(max(ax, n)) + 60                         # trapezoid points: enough for the integrand's highest frequency
+    h = math.pi / m
+    total = 0.5 * (1.0 + math.cos(n * math.pi))      # end points t = 0 and t = pi (sin t = 0)
+    for i in range(1, m):
+        t = i * h
+        total += math.cos(n * t - ax * math.sin(t))
+    return sgn * total / m
 
 
 @register("bessel_j", CAT_SPECIAL, "Bessel function of the first kind J_n(x) for integer order n", args=2, example="bessel_j(0, 0) => 1")
@@ -319,31 +334,37 @@ def _bessel_y0(x):
             h_k += 1.0 / k
             add = term * h_k
             total += add
-            if abs(add) < 1e-16:
+            if abs(add) < 1e-17:
                 break
         return (2.0 / math.pi) * ((math.log(0.5 * x) + euler_gamma) * j0 - total)
-    else:
-        chi = x - 0.25 * math.pi
-        z8 = 8.0 * x
-        p = 1.0 - 9.0 / (2.0 * z8 * z8) + 9.0 * 25.0 * 49.0 / (24.0 * (z8 ** 4))
-        q = -1.0 / z8 + 9.0 * 25.0 / (6.0 * (z8 ** 3))
-        return math.sqrt(2.0 / (math.pi * x)) * (p * math.sin(chi) + q * math.cos(chi))
+    p, q = _hankel_pq(0.0, x)
+    chi = x - 0.25 * math.pi
+    return math.sqrt(2.0 / (math.pi * x)) * (p * math.sin(chi) + q * math.cos(chi))
 
 
 def _bessel_y1(x):
-    """Neumann function Y_1(x) for x > 0."""
+    """Neumann function Y_1(x) for x > 0, from its own series (it does not divide by J_0, whose zeros made that unstable)."""
     if x < 12.0:
-        j0 = _bessel_j_int(0, x)
+        euler_gamma = 0.5772156649015328606
+        half = 0.5 * x
         j1 = _bessel_j_int(1, x)
-        y0 = _bessel_y0(x)
-        return (j1 * y0 - 2.0 / (math.pi * x)) / j0
-    else:
-        chi = x - 0.75 * math.pi
-        mu = 4.0
-        z8 = 8.0 * x
-        p = 1.0 - (mu - 1.0) * (mu - 9.0) / (2.0 * z8 * z8) + (mu - 1.0) * (mu - 9.0) * (mu - 25.0) * (mu - 49.0) / (24.0 * (z8 ** 4))
-        q = (mu - 1.0) / z8 - (mu - 1.0) * (mu - 9.0) * (mu - 25.0) / (6.0 * (z8 ** 3))
-        return math.sqrt(2.0 / (math.pi * x)) * (p * math.sin(chi) + q * math.cos(chi))
+        psi_k = -euler_gamma                      # psi(1)
+        psi_k1 = 1.0 - euler_gamma                # psi(2)
+        term = half                               # (x/2)^(2k+1) / (k! (k+1)!)  at k = 0
+        total = (psi_k + psi_k1) * term
+        x2 = -half * half
+        for k in range(1, 200):
+            term *= x2 / (k * (k + 1))
+            psi_k += 1.0 / k
+            psi_k1 += 1.0 / (k + 1)
+            add = (psi_k + psi_k1) * term
+            total += add
+            if abs(add) < 1e-17:
+                break
+        return -2.0 / (math.pi * x) + (2.0 / math.pi) * math.log(half) * j1 - total / math.pi
+    p, q = _hankel_pq(1.0, x)
+    chi = x - 0.75 * math.pi
+    return math.sqrt(2.0 / (math.pi * x)) * (p * math.sin(chi) + q * math.cos(chi))
 
 
 @register("bessel_y", CAT_SPECIAL, "Bessel function of the second kind Y_n(x) for integer n and x > 0", args=2, example="bessel_y(0, 1) => 0.08825696422")

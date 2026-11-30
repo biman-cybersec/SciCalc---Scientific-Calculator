@@ -1,6 +1,6 @@
 """Sprint 3B: algebra, equations and sequences
 
-Module 23 of 47.  Taken from lines 7030-7379 of the original single-file calculator.py.
+Module 24 of 53.  Taken from lines 7030-7379 of the original single-file calculator.py.
 Every name used here is imported explicitly from the module that defines it.
 """
 
@@ -78,6 +78,16 @@ def _quad_root(a, b, c, sign):
     if a == 0:
         raise MathError("a must not be 0")
     d = b * b - 4 * a * c
+    if d >= 0 and isinstance(_alg_sqrt(d), float):
+        # decimals: the textbook formula subtracts nearly equal numbers when b^2 is much bigger than 4ac and loses the small
+        # root completely (x^2 + 1e16 x + 1).  q = -(b + sign(b) sqrt(D)) / 2 never subtracts, and the roots are q/a and c/q.
+        a, b, c = float(a), float(b), float(c)
+        r = math.sqrt(d)
+        q = -0.5 * (b + math.copysign(r, b))
+        if q == 0:
+            return 0.0
+        big, small = q / a, c / q                    # big is the root where the signs of b and sqrt(D) agree
+        return big if (sign == -1) == (b >= 0) else small
     return _alg_out(_alg_div(-b + sign * _alg_sqrt(d), 2 * a))
 
 
@@ -108,23 +118,57 @@ def cubic_disc(a, b, c, d):
 
 @register("cubic_real_root", CAT_ALGEBRA, "A real root of ax^3+bx^2+cx+d (the largest if there are three): cubic_real_root(a, b, c, d)", 4, example="cubic_real_root(1, 0, 0, -8) => 2")
 def cubic_real_root(a, b, c, d):
+    """The largest real root of ax^3+bx^2+cx+d.
+
+    Cardano's formula and the trigonometric form both break down when the coefficients differ hugely in size, so this
+    finds the root by bracketing instead: the turning points of the cubic (roots of its derivative, found with the
+    stable quadratic formula) split the line into pieces on which it only rises or only falls, and each piece that
+    changes sign holds exactly one root, found by bisection."""
+    a, b, c, d = float(a), float(b), float(c), float(d)
     if a == 0:
         raise MathError("a must not be 0")
-    p = (3 * a * c - b * b) / (3 * a * a)
-    q = (2 * b ** 3 - 9 * a * b * c + 27 * a * a * d) / (27 * a ** 3)
-    shift = b / (3 * a)
-    inner = q * q / 4 + p ** 3 / 27
-    if inner > 1e-14 or p == 0:
-        s = math.sqrt(max(inner, 0.0))
-        t = math.copysign(abs(-q / 2 + s) ** (1 / 3), -q / 2 + s) + \
-            math.copysign(abs(-q / 2 - s) ** (1 / 3), -q / 2 - s)
-    elif inner >= -1e-14 and abs(p) < 1e-300:
-        t = 0.0
-    else:
-        m = 2 * math.sqrt(-p / 3)
-        arg = max(-1.0, min(1.0, 3 * q / (p * m)))
-        t = m * math.cos(math.acos(arg) / 3)       # k = 0 gives the largest root
-    return t - shift
+    if a < 0:
+        a, b, c, d = -a, -b, -c, -d
+
+    def f(x):
+        return ((a * x + b) * x + c) * x + d
+
+    bound = 2.0 * (1.0 + max(abs(b), abs(c), abs(d)) / a)    # Cauchy: every root lies inside [-bound, bound] (doubled for rounding)
+    edges = [-bound]
+    disc = 4 * b * b - 12 * a * c
+    if disc > 0:
+        r = math.sqrt(disc)
+        q = -0.5 * (2 * b + math.copysign(r, b))
+        t1, t2 = (q / (3 * a), (c / q) if q != 0 else 0.0) if q != 0 else (0.0, 0.0)
+        edges += sorted(t for t in (t1, t2) if -bound < t < bound)
+    edges.append(bound)
+    found = []
+    for lo, hi in zip(edges, edges[1:]):
+        flo, fhi = f(lo), f(hi)
+        if flo == 0:
+            found.append(lo)
+        if fhi == 0:
+            found.append(hi)
+        if flo * fhi < 0:
+            for _ in range(300):
+                mid = 0.5 * (lo + hi)
+                if mid == lo or mid == hi:
+                    break
+                fm = f(mid)
+                if fm == 0:
+                    lo = hi = mid
+                    break
+                if (fm < 0) == (flo < 0):
+                    lo, flo = mid, fm
+                else:
+                    hi = mid
+            found.append(0.5 * (lo + hi))
+    for t in edges[1:-1]:                                    # a double root sits on a turning point and may not change sign
+        if abs(f(t)) <= 1e-13 * (abs(a * t ** 3) + abs(b * t * t) + abs(c * t) + abs(d)):
+            found.append(t)
+    if not found:
+        raise MathError("no real root")
+    return max(found)
 
 
 # ---- Linear systems ---------------------------------------------------------------

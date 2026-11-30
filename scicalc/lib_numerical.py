@@ -20,6 +20,7 @@ import ast
 import math
 import operator
 
+from .errors import ArgumentError
 from .registry import register
 from .lib_regression import _parse_numeric_args
 
@@ -90,15 +91,35 @@ def _safe_eval(text, variables):
     return walk(tree)
 
 
-@register("root_bisection", CAT_NUMERICAL, "Find root of an expression string within interval [a, b] using Bisection method", args=(3, 5), exact=True, example="root_bisection('x^3 - x - 2', 1, 2) => 1.521379709")
+def _whole(value, what, minimum=1):
+    """An integer argument: 10 and 10.0 are fine, 10.5 is an error (it used to be cut to 10 without a word)."""
+    v = float(value)
+    if not math.isfinite(v) or v != int(v):
+        raise ArgumentError(f"{what} must be a whole number")
+    if int(v) < minimum:
+        raise ArgumentError(f"{what} must be at least {minimum}")
+    return int(v)
+
+
+def _equally_spaced(x_pts):
+    """The common step of the x values, or an error: Newton's difference formulas need equal spacing."""
+    h = x_pts[1] - x_pts[0]
+    if h == 0:
+        raise ArgumentError("the x values must be different")
+    if any(abs((x_pts[i + 1] - x_pts[i]) - h) > 1e-9 * max(abs(h), 1e-300) for i in range(len(x_pts) - 1)):
+        raise ArgumentError("the x values are not equally spaced (use lagrange_interpolation or newton_divided_diff)")
+    return h
+
+
+@register("root_bisection", CAT_NUMERICAL, "Find root of an expression string within interval [a, b] using Bisection method", args=(3, 5), exact=True, example="root_bisection('x^3 - x - 2', 1, 2) => 1.52137959")
 def root_bisection(expr_str, a, b, tol=1e-7, max_iter=100):
     a, b, tol = float(a), float(b), float(tol)
-    max_iter = int(max_iter)
+    max_iter = _whole(max_iter, "max_iter")
 
+    if not (math.isfinite(a) and math.isfinite(b) and math.isfinite(tol) and tol > 0 and a != b):
+        raise ArgumentError("need a finite interval with a different from b, and tol > 0")
     fa = _eval_expr(expr_str, {"x": a})
     fb = _eval_expr(expr_str, {"x": b})
-    if not (math.isfinite(a) and math.isfinite(b) and math.isfinite(tol) and tol > 0 and a != b):
-        raise ValueError("Argument ERROR")
     if a > b:
         a, b = b, a
         fa, fb = fb, fa
@@ -109,51 +130,56 @@ def root_bisection(expr_str, a, b, tol=1e-7, max_iter=100):
     if fa * fb > 0:
         raise ValueError("Math ERROR: Root not bracketed")
 
-    c = a
+    # converge on the width of the bracket (not on how small f looks: f may be tiny everywhere, such as 1e-12*(x-1))
     for _ in range(max_iter):
         c = (a + b) / 2.0
         fc = _eval_expr(expr_str, {"x": c})
-        if abs(fc) < tol or (b - a) / 2.0 < tol:
+        if fc == 0 or (b - a) / 2.0 <= tol * max(1.0, abs(c)):
             return c
         if fa * fc < 0:
-            b = c
-            fb = fc
+            b, fb = c, fc
         else:
-            a = c
-            fa = fc
-    return c
+            a, fa = c, fc
+    raise ValueError("Math ERROR: did not converge within max_iter steps")
 
 
 @register("root_newton", CAT_NUMERICAL, "Find root using Newton-Raphson method given expression and initial guess x0", args=(2, 4), exact=True, example="root_newton('x^2 - 4', 3) => 2")
 def root_newton(expr_str, x0, tol=1e-7, max_iter=100):
     x0, tol = float(x0), float(tol)
-    max_iter = int(max_iter)
+    max_iter = _whole(max_iter, "max_iter")
+    if not (math.isfinite(x0) and math.isfinite(tol) and tol > 0):
+        raise ArgumentError("need a finite start value and tol > 0")
 
     def f(x_val):
         return _eval_expr(expr_str, {"x": x_val})
 
-    h = 1e-5
-
     def df(x_val):
+        h = 6e-6 * max(1.0, abs(x_val))                   # central difference with a step that grows with x
         return (f(x_val + h) - f(x_val - h)) / (2.0 * h)
 
     x = x0
+    f_start = abs(f(x0))
     for _ in range(max_iter):
         fx = f(x)
-        if abs(fx) < tol:
+        if fx == 0:
             return x
         dfx = df(x)
-        if dfx == 0:
+        if dfx == 0 or not math.isfinite(dfx):
             raise ValueError("Math ERROR: Derivative zero")
-        x = x - fx / dfx
-    return x
+        step = fx / dfx
+        x = x - step
+        if not math.isfinite(x):
+            raise ValueError("Math ERROR: did not converge")
+        if abs(step) <= tol * max(1.0, abs(x)):
+            # a small step is only convincing if f really is small there compared with where we started
+            if abs(f(x)) <= max(f_start, 1e-300) * 1e-3 or abs(f(x)) <= tol:
+                return x
+    raise ValueError("Math ERROR: did not converge within max_iter steps")
 
 
 @register("num_integrate_trap", CAT_NUMERICAL, "Numerical integration using Trapezoidal rule given expression, start a, end b, and intervals n", args=(3, 4), exact=True, example="num_integrate_trap('x^2', 0, 3, 100) => 9.00045")
 def num_integrate_trap(expr_str, a, b, n=100):
-    a, b, n = float(a), float(b), int(n)
-    if n <= 0:
-        raise ValueError("Math ERROR")
+    a, b, n = float(a), float(b), _whole(n, "n")
     h = (b - a) / n
     s = 0.5 * (_eval_expr(expr_str, {"x": a}) + _eval_expr(expr_str, {"x": b}))
     for i in range(1, n):
@@ -163,9 +189,9 @@ def num_integrate_trap(expr_str, a, b, n=100):
 
 @register("num_integrate_simpson", CAT_NUMERICAL, "Numerical integration using Simpson's 1/3 rule given expression, start a, end b, and even intervals n", args=(3, 4), exact=True, example="num_integrate_simpson('x^2', 0, 3, 100) => 9")
 def num_integrate_simpson(expr_str, a, b, n=100):
-    a, b, n = float(a), float(b), int(n)
-    if n <= 0 or n % 2 != 0:
-        raise ValueError("Math ERROR")
+    a, b, n = float(a), float(b), _whole(n, "n")
+    if n % 2 != 0:
+        raise ArgumentError("n must be even")
     h = (b - a) / n
     s = _eval_expr(expr_str, {"x": a}) + _eval_expr(expr_str, {"x": b})
     for i in range(1, n):
@@ -176,9 +202,9 @@ def num_integrate_simpson(expr_str, a, b, n=100):
 
 @register("num_integrate_simpson38", CAT_NUMERICAL, "Numerical integration using Simpson's 3/8 rule given expression, start a, end b, and intervals n (multiple of 3)", args=(3, 4), exact=True, example="num_integrate_simpson38('x^2', 0, 3, 99) => 9")
 def num_integrate_simpson38(expr_str, a, b, n=99):
-    a, b, n = float(a), float(b), int(n)
-    if n <= 0 or n % 3 != 0:
-        raise ValueError("Math ERROR")
+    a, b, n = float(a), float(b), _whole(n, "n")
+    if n % 3 != 0:
+        raise ArgumentError("n must be a multiple of 3")
     h = (b - a) / n
     s = _eval_expr(expr_str, {"x": a}) + _eval_expr(expr_str, {"x": b})
     for i in range(1, n):
@@ -278,7 +304,7 @@ def newton_forward_diff(*args):
     if n != len(y_pts) or n < 2:
         raise ValueError("Math ERROR")
 
-    h = x_pts[1] - x_pts[0]
+    h = _equally_spaced(x_pts)
     u = (x_val - x_pts[0]) / h
 
     diff_table = [[0.0] * n for _ in range(n)]
@@ -317,7 +343,7 @@ def newton_backward_diff(*args):
     if n != len(y_pts) or n < 2:
         raise ValueError("Math ERROR")
 
-    h = x_pts[1] - x_pts[0]
+    h = _equally_spaced(x_pts)
     u = (x_val - x_pts[n - 1]) / h
 
     diff_table = [[0.0] * n for _ in range(n)]
@@ -344,9 +370,7 @@ def newton_backward_diff(*args):
 
 @register("ode_euler", CAT_NUMERICAL, "Solve ODE dy/dx = f(x, y) using Euler's method given expression string, x0, y0, target x, and step count n", args=(4, 5), exact=True, example="ode_euler('x + y', 0, 1, 1, 10) => 3.18748492")
 def ode_euler(expr_str, x0, y0, x_target, n=100):
-    x0, y0, x_target, n = float(x0), float(y0), float(x_target), int(n)
-    if n <= 0:
-        raise ValueError("Math ERROR")
+    x0, y0, x_target, n = float(x0), float(y0), float(x_target), _whole(n, "n")
     h = (x_target - x0) / n
     x, y = x0, y0
     for _ in range(n):
@@ -357,9 +381,7 @@ def ode_euler(expr_str, x0, y0, x_target, n=100):
 
 @register("ode_rk4", CAT_NUMERICAL, "Solve ODE dy/dx = f(x, y) using 4th-order Runge-Kutta method", args=(4, 5), exact=True, example="ode_rk4('x + y', 0, 1, 1, 10) => 3.436559488")
 def ode_rk4(expr_str, x0, y0, x_target, n=100):
-    x0, y0, x_target, n = float(x0), float(y0), float(x_target), int(n)
-    if n <= 0:
-        raise ValueError("Math ERROR")
+    x0, y0, x_target, n = float(x0), float(y0), float(x_target), _whole(n, "n")
     h = (x_target - x0) / n
     x, y = x0, y0
     for _ in range(n):

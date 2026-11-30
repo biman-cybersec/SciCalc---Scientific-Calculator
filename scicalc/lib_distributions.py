@@ -1,6 +1,6 @@
 """Sprint 1B: probability distributions
 
-Module 17 of 47.  Taken from lines 4557-4907 of the original single-file calculator.py.
+Module 18 of 53.  Taken from lines 4557-4907 of the original single-file calculator.py.
 Every name used here is imported explicitly from the module that defines it.
 """
 
@@ -29,12 +29,35 @@ from .lib_special_functions import beta_inc, erf_inv, gamma_inc_p
 CAT_PROB_DIST = "Probability Distributions"
 
 
+def _std_normal_quantile(p):
+    """Standard normal quantile for 0 < p < 1, accurate to full precision even for p like 1e-300.
+
+    Starts from the Abramowitz-Stegun 26.2.23 estimate (error about 5e-4) and polishes it with Halley steps on the
+    tail-accurate CDF  Phi(x) = erfc(-x / sqrt 2) / 2, so the left tail is never computed as 1 - something."""
+    if p == 0.5:
+        return 0.0
+    q = p if p < 0.5 else 1.0 - p
+    t = math.sqrt(-2.0 * math.log(q))
+    x = -(t - (2.515517 + 0.802853 * t + 0.010328 * t * t) / (1.0 + 1.432788 * t + 0.189269 * t * t + 0.001308 * t ** 3))
+    for _ in range(6):
+        cdf = 0.5 * math.erfc(-x / math.sqrt(2.0))
+        pdf = math.exp(-0.5 * x * x) / math.sqrt(2.0 * math.pi)
+        if pdf == 0.0:
+            break
+        e = (cdf - q) / pdf
+        step = e / (1.0 + 0.5 * x * e)
+        x -= step
+        if abs(step) <= 1e-16 * max(1.0, abs(x)):
+            break
+    return x if p < 0.5 else -x
+
+
 @register("norm_inv", CAT_PROB_DIST, "Inverse normal CDF (quantile function / PPF) for given probability p in (0,1)", args=3, example="norm_inv(0.5, 0, 1) => 0")
 def norm_inv(p, mean=0.0, stdev=1.0):
     p, mean, stdev = float(p), float(mean), float(stdev)
     if p <= 0.0 or p >= 1.0 or stdev <= 0.0:
         raise ValueError("Math ERROR")
-    return mean + stdev * math.sqrt(2.0) * erf_inv(2.0 * p - 1.0)
+    return mean + stdev * _std_normal_quantile(p)
 
 
 @register("norm_between", CAT_PROB_DIST, "Probability P(a <= X <= b) for normal distribution", args=4, example="norm_between(-1, 1, 0, 1) => 0.6826894921")
@@ -44,9 +67,12 @@ def norm_between(a, b, mean=0.0, stdev=1.0):
         raise ValueError("Math ERROR")
     if a > b:
         a, b = b, a
-    cdf_b = 0.5 * (1.0 + math.erf((b - mean) / (stdev * math.sqrt(2.0))))
-    cdf_a = 0.5 * (1.0 + math.erf((a - mean) / (stdev * math.sqrt(2.0))))
-    return cdf_b - cdf_a
+    za, zb = (a - mean) / (stdev * math.sqrt(2.0)), (b - mean) / (stdev * math.sqrt(2.0))
+    if za > 0.0:                                     # both ends in the upper tail: subtract the small tail areas (erfc), not two CDFs near 1
+        return 0.5 * (math.erfc(za) - math.erfc(zb))
+    if zb < 0.0:                                     # both in the lower tail
+        return 0.5 * (math.erfc(-zb) - math.erfc(-za))
+    return 0.5 * (math.erf(zb) - math.erf(za))
 
 
 @register("binom_pmf", CAT_PROB_DIST, "Binomial PMF P(X = k) for n trials and success probability p", args=3, example="binom_pmf(3, 5, 0.5) => 0.3125")
@@ -91,10 +117,13 @@ def poisson_cdf(k, lam):
     k, lam = int(k), float(lam)
     if k < 0 or lam <= 0.0:
         raise ValueError("Math ERROR")
+    if k > 200000:                                   # very long sums: use the incomplete gamma function instead  P(X <= k) = Q(k+1, lam)
+        return 1.0 - gamma_inc_p(k + 1.0, lam)
+    log_lam = math.log(lam)
     total = 0.0
-    for i in range(k + 1):
-        total += (lam ** i) * math.exp(-lam) / math.factorial(i)
-    return total
+    for i in range(k + 1):                           # each term in log space, so lam = 1000 or 1e5 cannot overflow
+        total += math.exp(i * log_lam - lam - math.lgamma(i + 1.0))
+    return min(1.0, total)
 
 
 @register("hypergeom_pmf", CAT_PROB_DIST, "Hypergeometric PMF P(X = k) given population N, successes K, draws n", args=4, example="hypergeom_pmf(2, 10, 5, 4) => 0.4761904762")
@@ -166,9 +195,9 @@ def t_pdf(x, df):
     x, df = float(x), float(df)
     if df <= 0.0:
         raise ValueError("Math ERROR")
-    num = math.gamma((df + 1.0) / 2.0)
-    den = math.sqrt(df * math.pi) * math.gamma(df / 2.0)
-    return (num / den) * ((1.0 + (x * x) / df) ** (-(df + 1.0) / 2.0))
+    log_pdf = (math.lgamma((df + 1.0) / 2.0) - math.lgamma(df / 2.0) - 0.5 * math.log(df * math.pi)
+               - (df + 1.0) / 2.0 * math.log1p((x * x) / df))
+    return math.exp(log_pdf)
 
 
 @register("t_cdf", CAT_PROB_DIST, "Student's t-distribution CDF for df degrees of freedom", args=2, example="t_cdf(1, 5) => 0.8183912662")
@@ -186,10 +215,20 @@ def t_inv(p, df):
     p, df = float(p), float(df)
     if p <= 0.0 or p >= 1.0 or df <= 0.0:
         raise ValueError("Math ERROR")
-    # Bisection search
-    low, high = -100.0, 100.0
-    for _ in range(100):
+    if p == 0.5:
+        return 0.0
+    if p < 0.5:
+        return -t_inv(1.0 - p, df)
+    high = 100.0                                     # heavy tails (df = 0.5) need far more than 100: widen until p is inside
+    while t_cdf(high, df) < p:
+        high *= 2.0
+        if high > 1e300:
+            raise ValueError("Math ERROR")
+    low = 0.0
+    for _ in range(400):
         mid = 0.5 * (low + high)
+        if mid == low or mid == high:
+            break
         if t_cdf(mid, df) < p:
             low = mid
         else:
@@ -228,8 +267,14 @@ def chisq_inv(p, df):
     if p <= 0.0 or p >= 1.0 or df <= 0.0:
         raise ValueError("Math ERROR")
     low, high = 0.0, max(10.0, df * 10.0)
-    for _ in range(100):
+    while chisq_cdf(high, df) < p:                   # a high probability can lie beyond df * 10 (chisq_inv(0.999, 1) = 10.83)
+        high *= 2.0
+        if high > 1e300:
+            raise ValueError("Math ERROR")
+    for _ in range(400):
         mid = 0.5 * (low + high)
+        if mid == low or mid == high:
+            break
         if chisq_cdf(mid, df) < p:
             low = mid
         else:
@@ -242,9 +287,12 @@ def f_pdf(x, df1, df2):
     x, df1, df2 = float(x), float(df1), float(df2)
     if df1 <= 0.0 or df2 <= 0.0 or x < 0.0:
         return 0.0
-    num = (math.gamma((df1 + df2) / 2.0) * ((df1 / df2) ** (df1 / 2.0)) * (x ** (df1 / 2.0 - 1.0)))
-    den = (math.gamma(df1 / 2.0) * math.gamma(df2 / 2.0) * ((1.0 + (df1 / df2) * x) ** ((df1 + df2) / 2.0)))
-    return num / den
+    if x == 0.0:                                     # the density at 0 is infinite for df1 < 2, 1 for df1 = 2, 0 above
+        return float("inf") if df1 < 2.0 else (1.0 if df1 == 2.0 else 0.0)
+    log_pdf = (math.lgamma((df1 + df2) / 2.0) - math.lgamma(df1 / 2.0) - math.lgamma(df2 / 2.0)
+               + (df1 / 2.0) * math.log(df1 / df2) + (df1 / 2.0 - 1.0) * math.log(x)
+               - ((df1 + df2) / 2.0) * math.log1p((df1 / df2) * x))
+    return math.exp(log_pdf)
 
 
 @register("f_cdf", CAT_PROB_DIST, "F-distribution CDF for df1 and df2 degrees of freedom", args=3, example="f_cdf(1, 5, 5) => 0.5")
@@ -287,7 +335,8 @@ def gamma_pdf(x, alpha, beta_rate):
             return float('inf')
         else:
             return 0.0
-    return ((beta_rate ** alpha) / math.gamma(alpha)) * (x ** (alpha - 1.0)) * math.exp(-beta_rate * x)
+    log_pdf = alpha * math.log(beta_rate) - math.lgamma(alpha) + (alpha - 1.0) * math.log(x) - beta_rate * x
+    return math.exp(log_pdf)
 
 
 @register("gamma_cdf", CAT_PROB_DIST, "Gamma distribution CDF with shape alpha and rate beta", args=3, example="gamma_cdf(2, 2, 1) => 0.5939941503")

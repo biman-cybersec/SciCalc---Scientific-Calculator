@@ -200,7 +200,7 @@ def checks_api_42(check):
         check(f"unterminated string rejected {bad}", (r["ok"], r["error"]), (False, "Syntax ERROR"))
     check("closed strings still work", [e.evaluate(t)["text"] for t in ("'hi'", "\"hi\"")], ["hi", "hi"])
     e = Engine()                                                    # a fresh engine: earlier checks changed its display settings
-    for ex_, lo, hi, want in [("x", 0, 2, "0"), ("x-2", 0, 2, "2"), ("x", 2, 0, "0"), ("x^3 - x - 2", 1, 2, "1.521379709")]:
+    for ex_, lo, hi, want in [("x", 0, 2, "0"), ("x-2", 0, 2, "2"), ("x", 2, 0, "0"), ("x^3 - x - 2", 1, 2, "1.52137959")]:
         check(f"bisection {ex_} on [{lo}, {hi}]", e.evaluate(f"root_bisection('{ex_}', {lo}, {hi})")["text"], want)
     check("bisection not bracketed", e.evaluate("root_bisection('x^2+1', 0, 2)")["ok"], False)
     check("bisection equal ends", e.evaluate("root_bisection('x', 1, 1)")["ok"], False)
@@ -213,3 +213,38 @@ def checks_api_42(check):
         check(f"touching root of {ex_}", [round(r["x"], 6) for r in a["roots"]], want)
     check("no touching root for x^2+1 or 1/x", [e.analyze([t], -3, 3)["roots"] for t in ("x^2+1", "1/x")], [[], []])
     check("parabola touches a line", [round(p["x"], 5) for p in e.analyze(["x^2", "0*x"], -3, 3)["intersections"]], [0.0])
+
+    # ---------------------------------------------------------------- second audit: numerical stability (values from SciPy)
+    e = Engine()
+    e.calc.angle = "rad"
+    def num(t):
+        r = e.evaluate(t)
+        return r["text"] if r["ok"] else "ERROR"
+    check("newton cycles are reported, not returned", e.evaluate("root_newton('x^3-2*x+2', 0)")["ok"], False)
+    check("newton scale-free", num("root_newton('1e-12*(x-1)', 0)"), "1")
+    check("bisection needs max_iter >= 1", e.evaluate("root_bisection('x^2-2', 0, 2, 1e-7, 0)")["ok"], False)
+    check("bisection ignores tiny residuals", num("root_bisection('1e-12*(x-1)', 0, 100)")[:5], "1.000")
+    check("bisection out of steps is an error", e.evaluate("root_bisection('x^3-x-2', 1, 2, 1e-12, 5)")["ok"], False)
+    check("forward difference rejects uneven spacing", e.evaluate("newton_forward_diff(0, 1, 3, 0, 1, 9, 2)")["ok"], False)
+    check("backward difference rejects uneven spacing", e.evaluate("newton_backward_diff(0, 1, 3, 0, 1, 9, 2)")["ok"], False)
+    check("difference formula rejects repeated x", e.evaluate("newton_forward_diff(1, 1, 3, 1, 4, 9, 1.5)")["error"], "Argument ERROR")
+    check("fractional interval counts are errors", [e.evaluate(t)["ok"] for t in ("num_integrate_simpson('x', 0, 1, 10.5)", "ode_rk4('x+y', 0, 1, 1, 2.5)")], [False, False])
+    check("t_inv heavy tail", round(float(num("t_inv(0.975, 0.5)")), 3), 164.558)
+    check("chisq_inv high probability", num("chisq_inv(0.999, 1)")[:6], "10.827")
+    check("poisson_cdf large rate", num("poisson_cdf(1000, 1000)")[:6], "0.5084")
+    check("t_pdf large df", num("t_pdf(0, 1000)")[:6], "0.3988")
+    check("gamma_pdf large shape", num("gamma_pdf(1000, 1000, 1)")[:6], "0.0126")
+    check("f_pdf large df", num("f_pdf(1, 1000, 2000)")[:5], "7.282")
+    check("f_pdf extreme x", num("f_pdf(1000000, 100, 100)")[:5], "2.522")
+    from ..lib_distributions import f_pdf as _f_pdf
+    check("f_pdf at zero is infinite, not a crash", (_f_pdf(0, 1, 5), _f_pdf(0, 2, 5), _f_pdf(0, 4, 5)), (float("inf"), 1.0, 0.0))
+    check("norm_between in the tail", num("norm_between(10, 11, 0, 1)")[:5], "7.619")
+    check("norm_inv in the far tail", round(float(num("norm_inv(1e-15, 0, 1)")), 9), -7.941345326)
+    check("quadratic small root", [num("quad_root1(1, 1e16, 1)"), num("quad_root2(1, 1e16, 1)")], ["-1×10^-16", "-1×10^16"])
+    check("cubic with tiny coefficients", round(float(num("cubic_real_root(1, 0, 1e-15, 1e-15)")) * 1e6, 4), -10.0)
+    check("weak acid with a huge Ka", num("ph_weak_acid(1, 1e100)"), "0")
+    check("bessel_j(20, 30)", num("bessel_j(20, 30)")[:8], "0.004831")
+    check("bessel_y(1, first zero of J0)", num("bessel_y(1, 2.404825557695773)")[:8], "0.102746")
+    check("limit of an oscillation is not invented", [e.evaluate(t)["ok"] for t in ("limit('cos(1/x)', 0)", "limit_inf('sin(x)')")], [False, False])
+    check("real limits still work", [num("limit('sin(x)/x', 0)"), num("limit_inf('1/x')"), num("limit_inf('(2*x+1)/(x+3)')")], ["1", "0", "2"])
+
