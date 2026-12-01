@@ -1,6 +1,6 @@
 """Sprint 1C: statistics and regression
 
-Module 18 of 47.  Taken from lines 4908-5316 of the original single-file calculator.py.
+Module 19 of 53.  Taken from lines 4908-5316 of the original single-file calculator.py.
 Every name used here is imported explicitly from the module that defines it.
 """
 
@@ -18,6 +18,7 @@ if __name__ == "__main__":      # run directly (e.g. VS Code "Run Python File"):
 
 import math
 
+from .arithmetic import ssum
 from .registry import register
 
 # ==============================================================================
@@ -98,8 +99,8 @@ def mad(*args):
     flat = _parse_numeric_args(args)
     if not flat:
         raise ValueError("Math ERROR")
-    m = sum(flat) / len(flat)
-    return sum(abs(x - m) for x in flat) / len(flat)
+    m = ssum(flat) / len(flat)
+    return ssum(abs(x - m) for x in flat) / len(flat)
 
 
 @register("trimmed_mean", CAT_STAT_REG, "Calculate the trimmed mean by removing a fraction (0 <= trim < 0.5) from both tails", args=(2, 99), example="trimmed_mean(0.1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10) => 5.5")
@@ -112,8 +113,8 @@ def trimmed_mean(trim, *args):
     k = int(len(flat) * trim)
     trimmed = flat[k:len(flat) - k]
     if not trimmed:
-        return sum(flat) / len(flat)
-    return sum(trimmed) / len(trimmed)
+        return ssum(flat) / len(flat)
+    return ssum(trimmed) / len(trimmed)
 
 
 @register("weighted_mean", CAT_STAT_REG, "Calculate the weighted mean given weights in first half and values in second half", args=(2, 99), example="weighted_mean(1, 2, 1, 10, 20, 30) => 20")
@@ -125,10 +126,10 @@ def weighted_mean(*args):
     half = n // 2
     weights = flat[:half]
     values = flat[half:]
-    sum_w = sum(weights)
+    sum_w = ssum(weights)
     if sum_w == 0:
         raise ValueError("Math ERROR: sum of weights cannot be zero")
-    return sum(w * v for w, v in zip(weights, values)) / sum_w
+    return ssum(w * v for w, v in zip(weights, values)) / sum_w
 
 
 @register("moment", CAT_STAT_REG, "Calculate the r-th central moment of a dataset", args=(2, 99), example="moment(2, 2, 4, 4, 4, 5, 5, 7, 9) => 4")
@@ -137,8 +138,8 @@ def moment(r, *args):
     r = int(r)
     if not flat:
         raise ValueError("Math ERROR")
-    m = sum(flat) / len(flat)
-    return sum((x - m) ** r for x in flat) / len(flat)
+    m = ssum(flat) / len(flat)
+    return ssum((x - m) ** r for x in flat) / len(flat)
 
 
 @register("kurtosis", CAT_STAT_REG, "Calculate the sample excess kurtosis of a dataset", args=(4, 99), example="kurtosis(1, 2, 3, 4, 5) => -1.2")
@@ -147,11 +148,11 @@ def kurtosis(*args):
     n = len(flat)
     if n < 4:
         raise ValueError("Math ERROR: kurtosis requires at least 4 data points")
-    m = sum(flat) / n
-    s2 = sum((x - m) ** 2 for x in flat) / (n - 1)
+    m = ssum(flat) / n
+    s2 = ssum((x - m) ** 2 for x in flat) / (n - 1)
     if s2 == 0:
         return 0.0
-    m4 = sum((x - m) ** 4 for x in flat)
+    m4 = ssum((x - m) ** 4 for x in flat)
     term1 = (n * (n + 1)) / ((n - 1) * (n - 2) * (n - 3)) * (m4 / (s2 ** 2))
     term2 = (3 * ((n - 1) ** 2)) / ((n - 2) * (n - 3))
     return term1 - term2
@@ -168,7 +169,7 @@ def mean_absolute_deviation_median(*args):
     if not flat:
         raise ValueError("Math ERROR")
     med = quartile2(*flat)
-    return sum(abs(x - med) for x in flat) / len(flat)
+    return ssum(abs(x - med) for x in flat) / len(flat)
 
 
 @register("quartile_skewness", CAT_STAT_REG, "Calculate Bowley's coefficient of skewness based on quartiles", args=(1, 99), example="quartile_skewness(1, 2, 3, 4, 5, 6, 7, 8) => 0")
@@ -190,10 +191,10 @@ def coefficient_of_variation(*args):
     flat = _parse_numeric_args(args)
     if not flat:
         raise ValueError("Math ERROR")
-    m = sum(flat) / len(flat)
+    m = ssum(flat) / len(flat)
     if m == 0:
         raise ValueError("Math ERROR: mean cannot be zero")
-    var = sum((x - m) ** 2 for x in flat) / (len(flat) - 1) if len(flat) > 1 else 0.0
+    var = ssum((x - m) ** 2 for x in flat) / (len(flat) - 1) if len(flat) > 1 else 0.0
     return math.sqrt(var) / m
 
 
@@ -202,7 +203,7 @@ def rms_stat(*args):
     flat = _parse_numeric_args(args)
     if not flat:
         raise ValueError("Math ERROR")
-    return math.sqrt(sum(x ** 2 for x in flat) / len(flat))
+    return math.sqrt(ssum(x ** 2 for x in flat) / len(flat))
 
 
 @register("harmonic_mean_stat", CAT_STAT_REG, "Calculate the harmonic mean of a dataset", args=(1, 99), example="harmonic_mean_stat(1, 2, 4) => 1.714285714")
@@ -210,7 +211,7 @@ def harmonic_mean_stat(*args):
     flat = _parse_numeric_args(args)
     if not flat or any(x <= 0 for x in flat):
         raise ValueError("Math ERROR: all values must be positive")
-    return len(flat) / sum(1.0 / x for x in flat)
+    return len(flat) / ssum(1.0 / x for x in flat)
 
 
 @register("geometric_mean_stat", CAT_STAT_REG, "Calculate the geometric mean of a dataset", args=(1, 99), example="geometric_mean_stat(2, 8) => 4")
@@ -218,7 +219,7 @@ def geometric_mean_stat(*args):
     flat = _parse_numeric_args(args)
     if not flat or any(x <= 0 for x in flat):
         raise ValueError("Math ERROR: all values must be positive")
-    return math.exp(sum(math.log(x) for x in flat) / len(flat))
+    return math.exp(ssum(math.log(x) for x in flat) / len(flat))
 
 
 @register("covariance", CAT_STAT_REG, "Calculate sample covariance between X and Y", args=(4, 99), example="covariance(1, 2, 3, 2, 4, 6) => 2")
@@ -227,8 +228,8 @@ def covariance(*args):
     n = len(x)
     if n < 2:
         raise ValueError("Math ERROR")
-    mx, my = sum(x) / n, sum(y) / n
-    return sum((xi - mx) * (yi - my) for xi, yi in zip(x, y)) / (n - 1)
+    mx, my = ssum(x) / n, ssum(y) / n
+    return ssum((xi - mx) * (yi - my) for xi, yi in zip(x, y)) / (n - 1)
 
 
 @register("pearson_corr", CAT_STAT_REG, "Calculate Pearson correlation coefficient between X and Y", args=(4, 99), example="pearson_corr(1, 2, 3, 2, 4, 6) => 1")
@@ -237,10 +238,10 @@ def pearson_corr(*args):
     n = len(x)
     if n < 2:
         raise ValueError("Math ERROR")
-    mx, my = sum(x) / n, sum(y) / n
-    num = sum((xi - mx) * (yi - my) for xi, yi in zip(x, y))
-    den_x = sum((xi - mx) ** 2 for xi in x)
-    den_y = sum((yi - my) ** 2 for yi in y)
+    mx, my = ssum(x) / n, ssum(y) / n
+    num = ssum((xi - mx) * (yi - my) for xi, yi in zip(x, y))
+    den_x = ssum((xi - mx) ** 2 for xi in x)
+    den_y = ssum((yi - my) ** 2 for yi in y)
     if den_x == 0 or den_y == 0:
         return 0.0
     return num / math.sqrt(den_x * den_y)
@@ -274,9 +275,9 @@ def spearman_corr(*args):
 def linreg_slope(*args):
     x, y = _split_bivariate_args(args)
     n = len(x)
-    mx, my = sum(x) / n, sum(y) / n
-    num = sum((xi - mx) * (yi - my) for xi, yi in zip(x, y))
-    den = sum((xi - mx) ** 2 for xi in x)
+    mx, my = ssum(x) / n, ssum(y) / n
+    num = ssum((xi - mx) * (yi - my) for xi, yi in zip(x, y))
+    den = ssum((xi - mx) ** 2 for xi in x)
     if den == 0:
         raise ValueError("Math ERROR")
     return num / den
@@ -286,7 +287,7 @@ def linreg_slope(*args):
 def linreg_intercept(*args):
     x, y = _split_bivariate_args(args)
     m = linreg_slope(*args)
-    mx, my = sum(x) / len(x), sum(y) / len(y)
+    mx, my = ssum(x) / len(x), ssum(y) / len(y)
     return my - m * mx
 
 
@@ -307,12 +308,12 @@ def quadreg_a(*args):
     n = len(x)
     if n < 3:
         raise ValueError("Math ERROR")
-    sx, sy = sum(x), sum(y)
-    sx2 = sum(xi ** 2 for xi in x)
-    sx3 = sum(xi ** 3 for xi in x)
-    sx4 = sum(xi ** 4 for xi in x)
-    sxy = sum(xi * yi for xi, yi in zip(x, y))
-    sx2y = sum((xi ** 2) * yi for xi, yi in zip(x, y))
+    sx, sy = ssum(x), ssum(y)
+    sx2 = ssum(xi ** 2 for xi in x)
+    sx3 = ssum(xi ** 3 for xi in x)
+    sx4 = ssum(xi ** 4 for xi in x)
+    sxy = ssum(xi * yi for xi, yi in zip(x, y))
+    sx2y = ssum((xi ** 2) * yi for xi, yi in zip(x, y))
     det = sx4 * (sx2 * n - sx * sx) - sx3 * (sx3 * n - sx * sx2) + sx2 * (sx3 * sx - sx2 * sx2)
     if abs(det) < 1e-12:
         raise ValueError("Math ERROR")
@@ -324,12 +325,12 @@ def quadreg_a(*args):
 def quadreg_b(*args):
     x, y = _split_bivariate_args(args)
     n = len(x)
-    sx, sy = sum(x), sum(y)
-    sx2 = sum(xi ** 2 for xi in x)
-    sx3 = sum(xi ** 3 for xi in x)
-    sx4 = sum(xi ** 4 for xi in x)
-    sxy = sum(xi * yi for xi, yi in zip(x, y))
-    sx2y = sum((xi ** 2) * yi for xi, yi in zip(x, y))
+    sx, sy = ssum(x), ssum(y)
+    sx2 = ssum(xi ** 2 for xi in x)
+    sx3 = ssum(xi ** 3 for xi in x)
+    sx4 = ssum(xi ** 4 for xi in x)
+    sxy = ssum(xi * yi for xi, yi in zip(x, y))
+    sx2y = ssum((xi ** 2) * yi for xi, yi in zip(x, y))
     det = sx4 * (sx2 * n - sx * sx) - sx3 * (sx3 * n - sx * sx2) + sx2 * (sx3 * sx - sx2 * sx2)
     if abs(det) < 1e-12:
         raise ValueError("Math ERROR")
@@ -341,12 +342,12 @@ def quadreg_b(*args):
 def quadreg_c(*args):
     x, y = _split_bivariate_args(args)
     n = len(x)
-    sx, sy = sum(x), sum(y)
-    sx2 = sum(xi ** 2 for xi in x)
-    sx3 = sum(xi ** 3 for xi in x)
-    sx4 = sum(xi ** 4 for xi in x)
-    sxy = sum(xi * yi for xi, yi in zip(x, y))
-    sx2y = sum((xi ** 2) * yi for xi, yi in zip(x, y))
+    sx, sy = ssum(x), ssum(y)
+    sx2 = ssum(xi ** 2 for xi in x)
+    sx3 = ssum(xi ** 3 for xi in x)
+    sx4 = ssum(xi ** 4 for xi in x)
+    sxy = ssum(xi * yi for xi, yi in zip(x, y))
+    sx2y = ssum((xi ** 2) * yi for xi, yi in zip(x, y))
     det = sx4 * (sx2 * n - sx * sx) - sx3 * (sx3 * n - sx * sx2) + sx2 * (sx3 * sx - sx2 * sx2)
     if abs(det) < 1e-12:
         raise ValueError("Math ERROR")

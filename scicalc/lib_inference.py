@@ -1,6 +1,6 @@
 """Sprint 1D/1E: inference, hypothesis tests, non-parametric tests
 
-Module 19 of 47.  Taken from lines 5317-5975 of the original single-file calculator.py.
+Module 20 of 53.  Taken from lines 5317-5975 of the original single-file calculator.py.
 Every name used here is imported explicitly from the module that defines it.
 """
 
@@ -20,7 +20,7 @@ import math
 
 from .errors import MathError
 from .registry import REGISTRY, register
-from .arithmetic import Lst, ar_add, ar_div
+from .arithmetic import Lst, ar_add, ar_div, ssum
 from .lib_special_functions import beta_inc, gamma_inc_p
 from .lib_distributions import CAT_PROB_DIST, binom_cdf, chisq_inv, norm_inv, t_cdf, t_inv
 from .lib_regression import (
@@ -203,7 +203,7 @@ def chi2_goodness_of_fit(*args):
         obs, exp = flat[:half], flat[half:]
     if len(obs) != len(exp) or not obs or any(e <= 0 for e in exp):
         raise ValueError("Math ERROR")
-    return sum(((o - e) ** 2) / e for o, e in zip(obs, exp))
+    return ssum(((o - e) ** 2) / e for o, e in zip(obs, exp))
 
 
 @register("chi2_contingency", CAT_INFERENCE, "Calculate Chi-square statistic for a 2x2 contingency table given 4 cell counts [a, b, c, d]", args=(4, 4), example="chi2_contingency(20, 30, 15, 35) => 1.098901099")
@@ -259,13 +259,13 @@ def mode_count(*xs):
 @register("total", CAT_STAT_REG, "Sum of the values: total(x1, ...)", args=(1, None), exact=True,
           example="total(1,2,3.5) => 6.5")
 def total_(*xs):
-    return sum(xs)
+    return ssum(xs)
 
 
 @register("sum_sq", CAT_STAT_REG, "Sum of squares: sum_sq(x1, ...)", args=(1, None), exact=True,
           example="sum_sq(1,2,3) => 14")
 def sum_sq(*xs):
-    return sum(x * x for x in xs)
+    return ssum(x * x for x in xs)
 
 
 @register("q1", CAT_STAT_REG, "First quartile (linear interpolation): q1(x1, ...)", args=(1, None),
@@ -309,18 +309,18 @@ def midrange(*xs):
           example="skew_pop(1,2,3,4,10) => 1.138419958")
 def skew_pop(*xs):
     n = len(xs)
-    m = sum(xs) / n
-    m2 = sum((x - m) ** 2 for x in xs) / n
+    m = ssum(xs) / n
+    m2 = ssum((x - m) ** 2 for x in xs) / n
     if m2 == 0:
         raise MathError("all values are equal")
-    m3 = sum((x - m) ** 3 for x in xs) / n
+    m3 = ssum((x - m) ** 3 for x in xs) / n
     return m3 / m2 ** 1.5
 
 
 @register("raw_moment", CAT_STAT_REG, "k-th raw moment, the mean of x^k: raw_moment(k, x1, ...)", args=(2, None),
           example="raw_moment(2,1,2,3) => 4.666666667")
 def raw_moment(k, *xs):
-    return sum(x ** int(k) for x in xs) / len(xs)
+    return ssum(x ** int(k) for x in xs) / len(xs)
 
 
 @register("cov_pop", CAT_STAT_REG, "Population covariance of X and Y (x1..xn then y1..yn)", args=(4, 99),
@@ -328,8 +328,8 @@ def raw_moment(k, *xs):
 def cov_pop(*args):
     x, y = _split_bivariate_args(args)
     n = len(x)
-    mx, my = sum(x) / n, sum(y) / n
-    return sum((a - mx) * (b - my) for a, b in zip(x, y)) / n
+    mx, my = ssum(x) / n, ssum(y) / n
+    return ssum((a - mx) * (b - my) for a, b in zip(x, y)) / n
 
 
 @register("expon_inv", CAT_PROB_DIST, "Exponential inverse CDF: value with cumulative probability p and rate lambda",
@@ -510,7 +510,7 @@ def mann_whitney_u(*args):
             ranks[k] = avg_rank
         i = j
         
-    r1 = sum(ranks[k] for k in range(len(combined)) if combined[k][1] == 1)
+    r1 = ssum(ranks[k] for k in range(len(combined)) if combined[k][1] == 1)
     u1 = n1 * n2 + (n1 * (n1 + 1)) / 2.0 - r1
     u2 = n1 * n2 - u1
     return min(u1, u2)
@@ -545,8 +545,8 @@ def wilcoxon_signed_rank(*args):
             ranks[k] = avg_rank
         i = j
         
-    w_pos = sum(ranks[k] for k in range(len(non_zero)) if non_zero[k][0] > 0)
-    w_neg = sum(ranks[k] for k in range(len(non_zero)) if non_zero[k][0] < 0)
+    w_pos = ssum(ranks[k] for k in range(len(non_zero)) if non_zero[k][0] > 0)
+    w_neg = ssum(ranks[k] for k in range(len(non_zero)) if non_zero[k][0] < 0)
     return min(w_pos, w_neg)
 
 
@@ -594,7 +594,7 @@ def kruskal_wallis(*args):
         group_ranks_sums[g_idx] += ranks[idx]
         group_counts[g_idx] += 1
         
-    term = sum((r ** 2) / n for r, n in zip(group_ranks_sums, group_counts))
+    term = ssum((r ** 2) / n for r, n in zip(group_ranks_sums, group_counts))
     h = (12.0 / (N * (N + 1))) * term - 3.0 * (N + 1)
     return h
 
@@ -620,7 +620,7 @@ def anova_one_way(*args):
     if N <= k:
         raise ValueError("Math ERROR")
         
-    grand_mean = sum(flat_all) / N
+    grand_mean = ssum(flat_all) / N
     
     ss_between = 0.0
     ss_within = 0.0
@@ -629,9 +629,9 @@ def anova_one_way(*args):
         n_j = len(g)
         if n_j == 0:
             raise ValueError("Math ERROR")
-        mean_j = sum(g) / n_j
+        mean_j = ssum(g) / n_j
         ss_between += n_j * ((mean_j - grand_mean) ** 2)
-        ss_within += sum((x - mean_j) ** 2 for x in g)
+        ss_within += ssum((x - mean_j) ** 2 for x in g)
         
     df_between = k - 1
     df_within = N - k
@@ -684,8 +684,8 @@ def friedman_chisq(*args):
             idx = j
         block_ranks.append(ranks)
         
-    column_sums = [sum(block_ranks[i][j] for i in range(n)) for j in range(k)]
+    column_sums = [ssum(block_ranks[i][j] for i in range(n)) for j in range(k)]
     
-    sum_sq = sum(r ** 2 for r in column_sums)
+    sum_sq = ssum(r ** 2 for r in column_sums)
     chi2 = (12.0 / (n * k * (k + 1))) * sum_sq - 3.0 * n * (k + 1)
     return chi2

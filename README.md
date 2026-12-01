@@ -38,7 +38,7 @@
 
 ## What is SciCalc?
 
-SciCalc is a Casio-style scientific calculator with a much larger function library than a handheld one: **1,245 functions in 54 categories and 266 constants**, from trigonometry and matrices to chemistry, finance and unit conversion.
+SciCalc is a Casio-style scientific calculator with a much larger function library than a handheld one: **1,250 functions in 54 categories and 266 constants**, from trigonometry and matrices to chemistry, finance and unit conversion.
 
 You type an expression such as `sqrt(12)+sin(30)*pi` and get the answer, with the display modes you would expect from a scientific calculator (Norm, Fix, Sci, Eng, fractions, degrees/radians/grads, hex/bin/oct, DMS).
 
@@ -81,7 +81,7 @@ The first start takes a few seconds while the Python engine loads (about 14 MB i
 - **Arbitrary precision:** set Precision to 30, 50, 100, 300 or 1000 digits and the core operations are computed with that many digits (`+ - * / ^`, `sqrt`, `pi`, `e^x`, `ln`, trig, factorials such as `30!`). Functions without a high-precision version (for example `gamma(1/3)`) fall back to ordinary 15-digit arithmetic and the answer carries a note saying so. Or call `hp('sqrt(2)', 50)` for one answer.
 - **Graphing:** plot up to 6 equations on one graph, zoom and pan with mouse, touch or keyboard, trace values, and find intersections and x-axis crossings.
 
-**Library, 1,245 functions in 54 categories, for example:**
+**Library, 1,250 functions in 54 categories, for example:**
 
 | Area | Includes |
 |---|---|
@@ -96,7 +96,7 @@ The first start takes a few seconds while the Python engine loads (about 14 MB i
 | Everyday | Finance, unit conversions (83 functions), health and fitness, cooking and home, calendar and dates |
 
 **The app**
-- **Searchable Functions and Constants browser**: find any of the 1,245 functions by name or category, read what it does, and run its built-in example with one tap.
+- **Searchable Functions and Constants browser**: find any of the 1,250 functions by name or category, read what it does, and run its built-in example with one tap.
 - **History** (tap an entry to reuse it), **Memory** and **Settings** tabs.
 - Tap the result to copy it.
 - Blueprint-style interface with automatic **dark and light themes**, press animations on every control, and a responsive layout that adapts from phone to desktop.
@@ -159,7 +159,7 @@ flowchart LR
     WK --> PY["Pyodide<br/>Python in WebAssembly"]
     PY --> API["scicalc/api.py<br/>Engine and dispatch"]
     API --> CORE["Parser, evaluator,<br/>display formatting"]
-    CORE --> LIB["54 function libraries<br/>1,245 functions, 266 constants"]
+    CORE --> LIB["54 function libraries<br/>1,250 functions, 266 constants"]
     SW["Service worker<br/>sw.js"] -. "caches every file for offline use" .-> UI
 ```
 
@@ -220,14 +220,14 @@ This regenerates `webapp/scicalc.zip` and `webapp/assets.js` (the file list and 
 ## Testing
 
 ```bash
-python calculator.py --selftest     # all 26,744 checks
+python calculator.py --selftest     # all 26,794 checks
 python run_tests.py --all           # every module, one section each
 python run_tests.py lib_trig        # just one module
 python run_tests.py --topics        # list the test topics
 python scicalc/lib_trig.py          # running a module file directly tests that module
 ```
 
-The suite has **26,744 checks** with **0 problems**, covering every function, the parser's error handling, display modes, saving and loading sessions, and the app API. The code is also clean under Pyright (Python 3.12, basic mode), configured in `pyrightconfig.json`.
+The suite has **26,794 checks** with **0 problems**, covering every function, the parser's error handling, display modes, saving and loading sessions, and the app API. The code is also clean under Pyright (Python 3.12, basic mode), configured in `pyrightconfig.json`.
 
 ## Project structure
 
@@ -261,6 +261,8 @@ Each module can be tested on its own, and `scicalc/MODULES.md` describes what ev
 
 - The 2D graph finds crossings and touching points by sampling 1500 positions, so two roots closer together than the sampling step can be missed.
 - Numerical-method functions (`root_bisection`, `num_integrate_*`, `ode_*`) read their expression text with a small safe evaluator that allows only numbers, `x`/`y`, `pi`, `e`, the arithmetic operators and common maths functions. It never runs arbitrary code.
+- `num_integrate_adaptive` and `num_derivative` come with `num_integrate_error` and `num_derivative_error`, which report their estimated absolute error, and the integrator stops with an error instead of returning a number it could not verify. The older fixed-step functions (`num_integrate_simpson`, `num_integrate_trap`, `gauss_legendre_*`) report no error estimate; use `num_simpson_error` or the adaptive version.
+- Sums of decimals in the statistics functions use `math.fsum` (exact rounding), so large offsets such as 1e12+1 do not lose digits.
 - The self-test proves the functions match their own recorded examples; it is not a substitute for checking results against an independent reference.
 
 ## Roadmap

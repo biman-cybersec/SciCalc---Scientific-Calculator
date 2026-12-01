@@ -1,6 +1,6 @@
 """Exact fractions + clean floats, Lst/Mat/Cx value types
 
-Module 3 of 47.  Taken from lines 238-526 of the original single-file calculator.py.
+Module 3 of 53.  Taken from lines 238-526 of the original single-file calculator.py.
 Every name used here is imported explicitly from the module that defines it.
 """
 
@@ -123,6 +123,18 @@ def ar_mul(a, b):
 
 def ar_neg(a):
     return ar_normalize(-a)
+
+
+def ssum(values):
+    """Sum for statistics.  Exact numbers (ints, fractions) add exactly; as soon as a float is involved the values are added
+    with math.fsum, which keeps the rounding error of the whole sum to one rounding instead of one per addition."""
+    vals = list(values)
+    if any(isinstance(v, float) for v in vals) and all(isinstance(v, (int, float, Fraction)) for v in vals):
+        try:
+            return math.fsum(vals)
+        except (OverflowError, ValueError):
+            pass
+    return sum(vals)
 
 
 def ar_div(a, b):

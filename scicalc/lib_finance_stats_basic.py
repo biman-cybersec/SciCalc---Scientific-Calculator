@@ -1,6 +1,6 @@
 """First financial helpers and basic statistics
 
-Module 12 of 47.  Taken from lines 2814-2997 of the original single-file calculator.py.
+Module 13 of 53.  Taken from lines 2814-2997 of the original single-file calculator.py.
 Every name used here is imported explicitly from the module that defines it.
 """
 
@@ -20,7 +20,7 @@ import math
 
 from .errors import MathError
 from .registry import register
-from .arithmetic import ar_add, ar_div, ar_mul, ar_power, ar_sub
+from .arithmetic import ar_add, ar_div, ar_mul, ar_power, ar_sub, ssum
 
 # --- Financial & Everyday Helpers ---
 
@@ -54,7 +54,7 @@ def sale_price(price, pct):
 
 @register("avg", "Daily Life", "Average (mean) of one or more values: avg(v1, v2, ...)", args=(1, None), example="avg(10,20,30) => 20")
 def avg(*xs):
-    return ar_div(sum(xs), len(xs))
+    return ar_div(ssum(xs), len(xs))
 
 
 @register("pct_of", "Daily Life", "Calculate p% of total: pct_of(p, total)", args=2, example="pct_of(15,200) => 30")
@@ -134,7 +134,7 @@ CAT_STATS = "Statistics"
 
 @register("mean", CAT_STATS, "Arithmetic mean of values: mean(v1, v2, ...)", args=(1, None), example="mean(10,20,30) => 20")
 def mean_(*xs):
-    return ar_div(sum(xs), len(xs))
+    return ar_div(ssum(xs), len(xs))
 
 
 @register("median", CAT_STATS, "Median of values: median(v1, v2, ...)", args=(1, None), example="median(1,3,2) => 2")
@@ -151,8 +151,8 @@ def variance_(*xs):
     n = len(xs)
     if n < 2:
         raise MathError("variance requires at least 2 values")
-    m = sum(xs) / n
-    return sum((x - m) ** 2 for x in xs) / (n - 1)
+    m = ssum(xs) / n
+    return ssum((x - m) ** 2 for x in xs) / (n - 1)
 
 
 @register("stdev", CAT_STATS, "Sample standard deviation: stdev(v1, v2, ...)", args=(1, None), example="stdev(2,4,4,4,5,5,7,9) => 2.138089935")
@@ -167,7 +167,7 @@ def harmonic_mean(*xs):
     if any(x <= 0 for x in xs):
         raise MathError("harmonic mean requires positive values")
     n = len(xs)
-    total_inv = sum(1.0 / x for x in xs)
+    total_inv = ssum(1.0 / x for x in xs)
     return ar_div(n, total_inv)
 
 
@@ -176,14 +176,14 @@ def geometric_mean(*xs):
     if any(x < 0 for x in xs):
         raise MathError("geometric mean cannot use negative values")
     n = len(xs)
-    log_sum = sum(math.log(x) if x > 0 else float('-inf') for x in xs)
+    log_sum = ssum(math.log(x) if x > 0 else float('-inf') for x in xs)
     return math.exp(log_sum / n)
 
 
 @register("rms", CAT_STATS, "Root Mean Square (RMS): rms(v1, v2, ...)", args=(1, None), example="rms(1, 2, 3) => 2.160246899")
 def root_mean_square(*xs):
     n = len(xs)
-    sum_sq = sum(x ** 2 for x in xs)
+    sum_sq = ssum(x ** 2 for x in xs)
     return math.sqrt(sum_sq / n)
 
 
@@ -192,8 +192,8 @@ def population_variance(*xs):
     n = len(xs)
     if n < 1:
         raise MathError("variance requires at least 1 value")
-    m = sum(xs) / n
-    return sum((x - m) ** 2 for x in xs) / n
+    m = ssum(xs) / n
+    return ssum((x - m) ** 2 for x in xs) / n
 
 
 @register("population_stdev", CAT_STATS, "Population standard deviation (sigma): population_stdev(v1, v2, ...)", args=(1, None), example="population_stdev(2,4,4,4,5,5,7,9) => 2")
