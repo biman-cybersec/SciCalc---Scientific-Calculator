@@ -20,7 +20,7 @@ import math
 
 from .errors import MathError
 from .registry import REGISTRY, register
-from .arithmetic import Lst, ar_add, ar_div, ssum
+from .arithmetic import Lst, ar_add, ar_div, smean, ssum
 from .lib_special_functions import beta_inc, gamma_inc_p
 from .lib_distributions import CAT_PROB_DIST, binom_cdf, chisq_inv, norm_inv, t_cdf, t_inv
 from .lib_regression import (
@@ -328,7 +328,7 @@ def raw_moment(k, *xs):
 def cov_pop(*args):
     x, y = _split_bivariate_args(args)
     n = len(x)
-    mx, my = ssum(x) / n, ssum(y) / n
+    mx, my = smean(x), smean(y)
     return ssum((a - mx) * (b - my) for a, b in zip(x, y)) / n
 
 

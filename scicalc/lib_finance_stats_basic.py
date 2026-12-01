@@ -20,7 +20,7 @@ import math
 
 from .errors import MathError
 from .registry import register
-from .arithmetic import ar_add, ar_div, ar_mul, ar_power, ar_sub, ssum
+from .arithmetic import ar_add, ar_div, ar_mul, ar_power, ar_sub, smean, ssum
 
 # --- Financial & Everyday Helpers ---
 
@@ -132,7 +132,7 @@ def roi(gain, cost):
 CAT_STATS = "Statistics"
 
 
-@register("mean", CAT_STATS, "Arithmetic mean of values: mean(v1, v2, ...)", args=(1, None), example="mean(10,20,30) => 20")
+@register("mean", CAT_STATS, "Arithmetic mean of values: mean(v1, v2, ...)", args=(1, None), exact=True, example="mean(10,20,30) => 20")
 def mean_(*xs):
     return ar_div(ssum(xs), len(xs))
 
@@ -146,16 +146,16 @@ def median_(*xs):
     return ar_div(ar_add(s[n // 2 - 1], s[n // 2]), 2)
 
 
-@register("variance", CAT_STATS, "Sample variance: variance(v1, v2, ...)", args=(1, None), example="variance(2,4,4,4,5,5,7,9) => 4.571428571")
+@register("variance", CAT_STATS, "Sample variance: variance(v1, v2, ...)", args=(1, None), exact=True, example="variance(2,4,4,4,5,5,7,9) => 4.571428571")
 def variance_(*xs):
     n = len(xs)
     if n < 2:
         raise MathError("variance requires at least 2 values")
-    m = ssum(xs) / n
+    m = smean(xs)
     return ssum((x - m) ** 2 for x in xs) / (n - 1)
 
 
-@register("stdev", CAT_STATS, "Sample standard deviation: stdev(v1, v2, ...)", args=(1, None), example="stdev(2,4,4,4,5,5,7,9) => 2.138089935")
+@register("stdev", CAT_STATS, "Sample standard deviation: stdev(v1, v2, ...)", args=(1, None), exact=True, example="stdev(2,4,4,4,5,5,7,9) => 2.138089935")
 def stdev_(*xs):
     return math.sqrt(variance_(*xs))
 
@@ -187,16 +187,16 @@ def root_mean_square(*xs):
     return math.sqrt(sum_sq / n)
 
 
-@register("population_variance", CAT_STATS, "Population variance (sigma^2): population_variance(v1, v2, ...)", args=(1, None), example="population_variance(2,4,4,4,5,5,7,9) => 4")
+@register("population_variance", CAT_STATS, "Population variance (sigma^2): population_variance(v1, v2, ...)", args=(1, None), exact=True, example="population_variance(2,4,4,4,5,5,7,9) => 4")
 def population_variance(*xs):
     n = len(xs)
     if n < 1:
         raise MathError("variance requires at least 1 value")
-    m = ssum(xs) / n
+    m = smean(xs)
     return ssum((x - m) ** 2 for x in xs) / n
 
 
-@register("population_stdev", CAT_STATS, "Population standard deviation (sigma): population_stdev(v1, v2, ...)", args=(1, None), example="population_stdev(2,4,4,4,5,5,7,9) => 2")
+@register("population_stdev", CAT_STATS, "Population standard deviation (sigma): population_stdev(v1, v2, ...)", args=(1, None), exact=True, example="population_stdev(2,4,4,4,5,5,7,9) => 2")
 def population_stdev(*xs):
     return math.sqrt(population_variance(*xs))
 

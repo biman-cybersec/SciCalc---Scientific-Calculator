@@ -20,7 +20,7 @@ import ast
 import math
 import operator
 
-from .errors import ArgumentError
+from .errors import ArgumentError, CalcError
 from .registry import register
 from .lib_regression import _parse_numeric_args
 
@@ -184,9 +184,14 @@ def root_newton(expr_str, x0, tol=1e-7, max_iter=100):
 # ---- derivatives and integrals that report how accurate they are ----
 
 _EPS = 2.220446049250313e-16
+_DOMAIN_ERRORS = (ValueError, ArithmeticError, CalcError)       # a function that cannot be evaluated at a point (ArithmeticError covers overflow, 1/0 and the calculator's MathError)
 
 
 def _ridders(expr_str, x):
+    return ridders_fn(lambda t: _eval_expr(expr_str, {"x": t}), x)
+
+
+def ridders_fn(f, x):
     """Derivative by Ridders' method with an error estimate.
 
     The right first step depends on the function: a fast wiggle such as sin(1000x) needs a tiny one, and a huge step can
@@ -200,8 +205,8 @@ def _ridders(expr_str, x):
     runs = []                                        # (h0, derivative, error estimate)
     for h0 in steps:
         try:
-            runs.append((h0,) + _ridders_from(expr_str, x, h0))
-        except ValueError:
+            runs.append((h0,) + _ridders_from(f, x, h0))
+        except _DOMAIN_ERRORS:
             continue
     if not runs:
         raise ValueError("Math ERROR: cannot evaluate the function near x")
@@ -219,17 +224,14 @@ def _ridders(expr_str, x):
     return best[1], max([best[2]] + [abs(r[1] - best[1]) for r in runs])
 
 
-def _ridders_from(expr_str, x, h):
+def _ridders_from(f, x, h):
     """One Ridders run (central differences at steps h, h/1.4, ..., extrapolated like a Neville table)."""
-    def f(t):
-        return _eval_expr(expr_str, {"x": t})
-
     for _ in range(12):
         try:
             f(x + h)
             f(x - h)
             break
-        except ValueError:
+        except _DOMAIN_ERRORS:
             h /= 10.0
     else:
         raise ValueError("Math ERROR: cannot evaluate the function near x")

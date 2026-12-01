@@ -1,6 +1,6 @@
 """Vectors, equation solver, unit helpers, DMS, base-N
 
-Module 13 of 47.  Taken from lines 2998-3219 of the original single-file calculator.py.
+Module 14 of 53.  Taken from lines 2998-3219 of the original single-file calculator.py.
 Every name used here is imported explicitly from the module that defines it.
 """
 
@@ -136,9 +136,9 @@ CAT_CALC = "Calculus"
 
 @register("deriv", CAT_CALC, "Numerical derivative of 'expr' at x: deriv('expr', x)", args=2, exact=True, example="deriv('x^2', 3) => 6")
 def deriv(expr_str, x_val):
-    from .lib_calculus import _dn, _make_fn, _snap8  # imported here because lib_calculus is loaded after this module
+    from .lib_calculus import _derivative, _make_fn, _snap8  # imported here because lib_calculus is loaded after this module
     f = _make_fn(expr_str)
-    return ar_normalize(_snap8(_dn(f, 1, float(x_val))))
+    return ar_normalize(_snap8(_derivative(f, 1, float(x_val))))
 
 
 @register("integrate", CAT_CALC, "Definite integral of 'expr' from a to b (Gauss-Legendre): integrate('expr', a, b)", args=3, exact=True, example="integrate('x^2', 0, 3) => 9")

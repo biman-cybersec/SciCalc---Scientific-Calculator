@@ -319,11 +319,16 @@ class Engine:
         want = self.settings()
         want.update(changes)
         try:
+            for flag in ("sym", "dms", "complex", "polar"):          # a string such as "false" is truthy in Python, so only real booleans are accepted
+                if not isinstance(want[flag], bool):
+                    raise ValueError(f"{flag} must be true or false")
             if want["angle"] not in ANGLE_MODES:
                 raise ValueError("angle must be deg, rad or grad")
             if want["display"] not in _DISPLAY_KINDS:
                 raise ValueError("display must be norm, fix, sci, eng or custom")
-            digits = int(want["digits"])
+            if isinstance(want["digits"], bool) or not isinstance(want["digits"], int):
+                raise ValueError("digits must be a whole number")
+            digits = want["digits"]
             if want["fraction"] not in ("off", "improper", "mixed"):
                 raise ValueError("fraction must be off, improper or mixed")
             if want["base"] not in ("off", "hex", "bin", "oct"):

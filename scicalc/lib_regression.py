@@ -18,7 +18,7 @@ if __name__ == "__main__":      # run directly (e.g. VS Code "Run Python File"):
 
 import math
 
-from .arithmetic import ssum
+from .arithmetic import smean, ssum
 from .registry import register
 
 # ==============================================================================
@@ -99,7 +99,7 @@ def mad(*args):
     flat = _parse_numeric_args(args)
     if not flat:
         raise ValueError("Math ERROR")
-    m = ssum(flat) / len(flat)
+    m = smean(flat)
     return ssum(abs(x - m) for x in flat) / len(flat)
 
 
@@ -138,7 +138,7 @@ def moment(r, *args):
     r = int(r)
     if not flat:
         raise ValueError("Math ERROR")
-    m = ssum(flat) / len(flat)
+    m = smean(flat)
     return ssum((x - m) ** r for x in flat) / len(flat)
 
 
@@ -148,7 +148,7 @@ def kurtosis(*args):
     n = len(flat)
     if n < 4:
         raise ValueError("Math ERROR: kurtosis requires at least 4 data points")
-    m = ssum(flat) / n
+    m = smean(flat)
     s2 = ssum((x - m) ** 2 for x in flat) / (n - 1)
     if s2 == 0:
         return 0.0
@@ -191,7 +191,7 @@ def coefficient_of_variation(*args):
     flat = _parse_numeric_args(args)
     if not flat:
         raise ValueError("Math ERROR")
-    m = ssum(flat) / len(flat)
+    m = smean(flat)
     if m == 0:
         raise ValueError("Math ERROR: mean cannot be zero")
     var = ssum((x - m) ** 2 for x in flat) / (len(flat) - 1) if len(flat) > 1 else 0.0
@@ -228,7 +228,7 @@ def covariance(*args):
     n = len(x)
     if n < 2:
         raise ValueError("Math ERROR")
-    mx, my = ssum(x) / n, ssum(y) / n
+    mx, my = smean(x), smean(y)
     return ssum((xi - mx) * (yi - my) for xi, yi in zip(x, y)) / (n - 1)
 
 
@@ -238,7 +238,7 @@ def pearson_corr(*args):
     n = len(x)
     if n < 2:
         raise ValueError("Math ERROR")
-    mx, my = ssum(x) / n, ssum(y) / n
+    mx, my = smean(x), smean(y)
     num = ssum((xi - mx) * (yi - my) for xi, yi in zip(x, y))
     den_x = ssum((xi - mx) ** 2 for xi in x)
     den_y = ssum((yi - my) ** 2 for yi in y)
@@ -275,7 +275,7 @@ def spearman_corr(*args):
 def linreg_slope(*args):
     x, y = _split_bivariate_args(args)
     n = len(x)
-    mx, my = ssum(x) / n, ssum(y) / n
+    mx, my = smean(x), smean(y)
     num = ssum((xi - mx) * (yi - my) for xi, yi in zip(x, y))
     den = ssum((xi - mx) ** 2 for xi in x)
     if den == 0:

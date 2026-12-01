@@ -220,14 +220,14 @@ This regenerates `webapp/scicalc.zip` and `webapp/assets.js` (the file list and 
 ## Testing
 
 ```bash
-python calculator.py --selftest     # all 26,794 checks
+python calculator.py --selftest     # all 26,810 checks
 python run_tests.py --all           # every module, one section each
 python run_tests.py lib_trig        # just one module
 python run_tests.py --topics        # list the test topics
 python scicalc/lib_trig.py          # running a module file directly tests that module
 ```
 
-The suite has **26,794 checks** with **0 problems**, covering every function, the parser's error handling, display modes, saving and loading sessions, and the app API. The code is also clean under Pyright (Python 3.12, basic mode), configured in `pyrightconfig.json`.
+The suite has **26,810 checks** with **0 problems**, covering every function, the parser's error handling, display modes, saving and loading sessions, and the app API. The code is also clean under Pyright (Python 3.12, basic mode), configured in `pyrightconfig.json`.
 
 ## Project structure
 
@@ -261,6 +261,8 @@ Each module can be tested on its own, and `scicalc/MODULES.md` describes what ev
 
 - The 2D graph finds crossings and touching points by sampling 1500 positions, so two roots closer together than the sampling step can be missed.
 - Numerical-method functions (`root_bisection`, `num_integrate_*`, `ode_*`) read their expression text with a small safe evaluator that allows only numbers, `x`/`y`, `pi`, `e`, the arithmetic operators and common maths functions. It never runs arbitrary code.
+- Derivatives (`deriv`, `deriv_n`, `partial_x`, `partial_y`, Taylor) cross-check themselves: first derivatives use Ridders' adaptive method and refuse an answer whose error estimate is large; higher orders must agree across several step sizes, so a function that wiggles too fast gives an error instead of a plausible wrong number.
+- Variance, covariance and related statistics are exact for integer and fraction inputs (so `variance(10000000000000001, ..., 10000000000000004)` is exactly 5/3). The accuracy of decimal inputs is limited by the 15 digits a decimal can hold.
 - `num_integrate_adaptive` and `num_derivative` come with `num_integrate_error` and `num_derivative_error`, which report their estimated absolute error, and the integrator stops with an error instead of returning a number it could not verify. The older fixed-step functions (`num_integrate_simpson`, `num_integrate_trap`, `gauss_legendre_*`) report no error estimate; use `num_simpson_error` or the adaptive version.
 - Sums of decimals in the statistics functions use `math.fsum` (exact rounding), so large offsets such as 1e12+1 do not lose digits.
 - The self-test proves the functions match their own recorded examples; it is not a substitute for checking results against an independent reference.

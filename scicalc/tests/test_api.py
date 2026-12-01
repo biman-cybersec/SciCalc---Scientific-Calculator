@@ -248,3 +248,20 @@ def checks_api_42(check):
     check("limit of an oscillation is not invented", [e.evaluate(t)["ok"] for t in ("limit('cos(1/x)', 0)", "limit_inf('sin(x)')")], [False, False])
     check("real limits still work", [num("limit('sin(x)/x', 0)"), num("limit_inf('1/x')"), num("limit_inf('(2*x+1)/(x+3)')")], ["1", "0", "2"])
 
+    # ---------------------------------------------------------------- fourth audit: strict settings, reliable derivatives, exact variance
+    e = Engine()
+    for bad in ({"complex": "false"}, {"sym": 1}, {"dms": None}, {"polar": "no"}, {"digits": "3"}, {"digits": True}):
+        r = e.configure(bad)
+        check(f"configure rejects {bad}", r["ok"], False)
+    check("configure still accepts booleans", e.configure({"sym": True, "polar": False, "complex": False})["ok"], True)
+    check("settings unchanged after a rejected change", e.settings()["sym"], True)
+    for t, want in [("deriv_n('sin(1000*x)', 1, 0.1)", "862.318872"), ("deriv('sin(1000*x)', 0.1)", "862.318872"),
+                    ("partial_x('sin(1000*x*y)', 0.1, 1)", "862.318872"), ("partial_y('sin(1000*x*y)', 1, 0.1)", "862.318872")]:
+        e.calc.angle = "rad"
+        check(f"fast wiggle: {t}", e.evaluate(t)["text"], want)
+    check("fast wiggle in 2nd derivative is refused, not guessed", e.evaluate("deriv_n('sin(1000*x)', 2, 0.1)")["ok"], False)
+    check("ordinary higher derivatives still work", [e.evaluate(t)["text"] for t in ("deriv_n('x^3', 2, 2)", "deriv_n('x^5', 5, 1)")], ["12", "120"])
+    big = "variance(10000000000000001, 10000000000000002, 10000000000000003, 10000000000000004)"
+    check("variance of huge exact integers is exactly 5/3", (e.configure({"fraction": "improper", "sym": False})["ok"], e.evaluate(big)["text"]), (True, "5/3"))
+    check("and 1.666666667 as a decimal", (e.configure({"fraction": "off", "sym": False})["ok"], e.evaluate(big)["text"]), (True, "1.666666667"))
+

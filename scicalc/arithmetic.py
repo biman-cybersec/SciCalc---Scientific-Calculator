@@ -137,6 +137,15 @@ def ssum(values):
     return sum(vals)
 
 
+def smean(values):
+    """Mean for statistics.  Exact numbers give an exact Fraction (so a variance of 1e16+1 .. 1e16+4 is exactly 5/3);
+    decimals are added with fsum."""
+    vals = list(values)
+    if vals and all(isinstance(v, (int, Fraction)) and not isinstance(v, bool) for v in vals):
+        return Fraction(sum(vals)) / len(vals)
+    return ssum(vals) / len(vals)
+
+
 def ar_div(a, b):
     if b == 0:
         raise MathError("division by zero")

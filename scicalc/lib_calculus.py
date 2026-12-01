@@ -23,6 +23,7 @@ from .errors import ArgumentError, CalcError, MathError
 from .registry import register
 from .arithmetic import ar_add, ar_mul, ar_normalize
 from .engine import Calculator, _ACTIVE_CALC
+from .lib_numerical import ridders_fn
 from .lib_powers_rounding import _whole
 from .lib_vectors_solver_basen import CAT_CALC
 
@@ -129,11 +130,38 @@ def _gl_conv(f, a, b, panels=8, n=12):
     return fine
 
 
-def _dn(f, n, x, y=None, levels=None):
+def _derivative(f, n, x):
+    """n-th derivative with a reliability check, so a function that wiggles faster than the steps can follow gives an error
+    instead of a plausible wrong number.  n = 1 uses Ridders' method (adaptive steps, error estimate).  For n >= 2 the
+    central-difference table is run with several step sizes and the answer is one that another step size confirms."""
+    if n == 1:
+        try:
+            d, err = ridders_fn(f, x)
+        except ValueError:
+            raise MathError("derivative could not be evaluated")
+        if err > 1e-5 * max(1.0, abs(d)):
+            raise MathError("derivative is unreliable here: the function changes too fast or too erratically")
+        return d
+    _, levels0 = _DN_STEP[n]
+    tol = {2: 1e-6, 3: 1e-6, 4: 1e-4, 5: 1e-3, 6: 1e-2}[n]
+    vals = []
+    for scale in (1.0, 0.5, 0.25, 0.1):
+        try:
+            vals.append(_dn(f, n, x, scale=scale))
+        except MathError:
+            continue
+    for i, v in enumerate(vals):
+        if any(abs(v - w) <= tol * max(1.0, abs(v), abs(w)) for w in vals[i + 1:]):
+            return v
+    raise MathError("derivative is unreliable here: results with different step sizes disagree")
+
+
+def _dn(f, n, x, y=None, levels=None, scale=1.0):
     """n-th derivative by central differences with Richardson extrapolation.
     Step sizes were tuned per order; accuracy is about 9 digits for n <= 3, 7 for n = 4, 6 for n = 5, 4 for n = 6."""
     g = f if y is None else (lambda t: f(t, y))
     h0, default_levels = _DN_STEP[n]
+    h0 *= scale
     levels = levels or default_levels
     try:
         g(x)                              # the function must be defined at x itself
@@ -212,19 +240,19 @@ def deriv_n(expr, n, x):
     n = _whole(n, "n")
     if not 1 <= n <= 6:
         raise MathError("n must be between 1 and 6")
-    return ar_normalize(_snap8(_dn(_make_fn(expr), n, float(x))))
+    return ar_normalize(_snap8(_derivative(_make_fn(expr), n, float(x))))
 
 
 @_s5("partial_x", "Partial derivative with respect to x at (x, y): partial_x('expr', x, y)", 3, "partial_x('x^2*y', 3, 2) => 12")
 def partial_x(expr, x, y):
     f = _make_fn(expr)
-    return ar_normalize(_snap8(_dn(lambda t: f(t, float(y)), 1, float(x))))
+    return ar_normalize(_snap8(_derivative(lambda t: f(t, float(y)), 1, float(x))))
 
 
 @_s5("partial_y", "Partial derivative with respect to y at (x, y): partial_y('expr', x, y)", 3, "partial_y('x^2*y', 3, 2) => 9")
 def partial_y(expr, x, y):
     f = _make_fn(expr)
-    return ar_normalize(_snap8(_dn(lambda t: f(float(x), t), 1, float(y))))
+    return ar_normalize(_snap8(_derivative(lambda t: f(float(x), t), 1, float(y))))
 
 
 @_s5("integrate_simpson", "Simpson's rule with n (even) steps: integrate_simpson('expr', a, b, n)", 4, "integrate_simpson('x^2', 0, 3, 10) => 9")
@@ -361,7 +389,7 @@ def taylor_value(expr, a, x, n):
     a, x = float(a), float(x)
     total = f(a)
     for k in range(1, n + 1):
-        total += _dn(f, k, a) * (x - a) ** k / math.factorial(k)
+        total += _derivative(f, k, a) * (x - a) ** k / math.factorial(k)
     return ar_normalize(_snap8(total))
 
 
