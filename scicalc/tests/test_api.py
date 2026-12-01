@@ -265,3 +265,9 @@ def checks_api_42(check):
     check("variance of huge exact integers is exactly 5/3", (e.configure({"fraction": "improper", "sym": False})["ok"], e.evaluate(big)["text"]), (True, "5/3"))
     check("and 1.666666667 as a decimal", (e.configure({"fraction": "off", "sym": False})["ok"], e.evaluate(big)["text"]), (True, "1.666666667"))
 
+    # the calculus functions follow the angle mode (sin(1000x) in degrees has a different derivative than in radians)
+    e = Engine()
+    e.calc.angle = "deg"
+    check("deriv_n in degrees is the derivative of sin(1000 x degrees)", (e.evaluate("deriv_n('sin(1000*x)', 1, 0.1)")["text"], e.evaluate("deriv_n('sin(1000*x)', 2, 0.1)")["text"]), ("-3.03073244", "-299.989596"))
+    check("num_derivative always uses radians", e.evaluate("num_derivative('sin(1000*x)', 0.1)")["text"], "862.3188723")
+

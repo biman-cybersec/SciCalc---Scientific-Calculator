@@ -256,7 +256,7 @@ def _ridders_from(f, x, h):
     return best, err + 4.0 * _EPS * fmax / h_best            # plus the rounding noise of the function values themselves
 
 
-@register("num_derivative", CAT_NUMERICAL, "Derivative of an expression in x at a point, by Ridders' extrapolation (accurate to about 10 digits); num_derivative_error gives the error estimate", args=2, exact=True, example="num_derivative('x^3', 2) => 12")
+@register("num_derivative", CAT_NUMERICAL, "Derivative of an expression in x at a point, by Ridders' extrapolation (about 10 digits; trig in RADIANS, unlike deriv_n which follows the angle mode); num_derivative_error gives the error estimate", args=2, exact=True, example="num_derivative('x^3', 2) => 12")
 def num_derivative(expr_str, x):
     return _ridders(expr_str, float(x))[0]
 
